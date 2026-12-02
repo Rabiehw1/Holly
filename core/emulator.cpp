@@ -50,6 +50,9 @@
 #include "hw/sh4/sh4_interpreter.h"
 #include "hw/sh4/dyna/ngen.h"
 #include "oslib/i18n.h"
+#ifndef LIBRETRO
+#include "log/Session.h"
+#endif
 
 settings_t settings;
 constexpr char const *BIOS_TITLE = "Dreamcast BIOS";
@@ -576,6 +579,9 @@ void Emulator::loadGame(const char *path, LoadProgress *progress)
 	init();
 	try {
 		DEBUG_LOG(BOOT, "Loading game %s", path == nullptr ? "(nil)" : path);
+#ifndef LIBRETRO
+		session::setGame(path == nullptr ? "" : path);
+#endif
 
 		if (path != nullptr && strlen(path) > 0)
 		{

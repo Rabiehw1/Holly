@@ -35,6 +35,7 @@
 #include "log/LogManager.h"
 #include "sdl/sdl.h"
 #include "emulator.h"
+#include "log/Session.h"
 #include "ui/mainui.h"
 #include "oslib/directory.h"
 #include "oslib/i18n.h"
@@ -70,8 +71,12 @@ static void setupPath()
 		fn = fn.substr(0, pos) + "\\";
 	else
 		fn = ".\\";
-	set_user_config_dir(fn);
 	add_system_data_dir(fn);
+	// -config_path (log/Session.h) moves the settings and data folders.
+	if (!session::configDir().empty())
+		fn = session::configDir();
+	set_user_config_dir(fn);
+	session::start(fn);
 
 	std::string data_path = fn + "data\\";
 	set_user_data_dir(data_path);
@@ -313,6 +318,7 @@ int remove(char const *name)
 int main(int argc, char* argv[])
 {
 	nowide::args _(argc, argv);
+	session::parseArgs(argc, argv);
 
 	WSADATA wsaData;
 	int ret = WSAStartup(MAKEWORD(2, 0), &wsaData);
@@ -344,15 +350,19 @@ int main(int argc, char* argv[])
 #if defined(_WIN32) && defined(LOG_TO_PTY)
 	setbuf(stderr, NULL);
 #endif
+	// The paths come first: they decide where holly.log goes.
+	setupPath();
 	LogManager::Init();
 	i18n::init();
 
 	reserveBottomMemory();
-	setupPath();
 	findKeyboardLayout();
 
 	if (holly_init(argc, argv) != 0)
+	{
+		session::fail("failed", "initialization failed");
 		die("Holly initialization failed");
+	}
 
 #ifdef USE_BREAKPAD
 	nowide::stackstring nws;
@@ -382,6 +392,7 @@ int main(int argc, char* argv[])
 	holly_term();
 	os_UninstallFaultHandler();
 	WSACleanup();
+	session::finish();
 
 	return 0;
 }

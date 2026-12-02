@@ -6,6 +6,7 @@
 #if defined(__unix__) || defined(__HAIKU__)
 #include "log/LogManager.h"
 #include "emulator.h"
+#include "log/Session.h"
 #include "ui/mainui.h"
 #include "oslib/directory.h"
 #include "oslib/oslib.h"
@@ -239,12 +240,22 @@ int main(int argc, char* argv[])
 	google_breakpad::ExceptionHandler eh(descriptor, nullptr, dumpCallback, nullptr, true, -1);
 #endif
 
+	// Set directories. -config_path (log/Session.h) moves the settings and
+	// data folders; they decide where holly.log goes, so they come first.
+	session::parseArgs(argc, argv);
+	if (session::configDir().empty()) {
+		set_user_config_dir(find_user_config_dir());
+		set_user_data_dir(find_user_data_dir());
+	}
+	else {
+		set_user_config_dir(session::configDir());
+		set_user_data_dir(session::configDir() + "data/");
+	}
+	session::start(find_user_config_dir());
+
 	LogManager::Init();
 	i18n::init();
 
-	// Set directories
-	set_user_config_dir(find_user_config_dir());
-	set_user_data_dir(find_user_data_dir());
 	for (const auto& dir : find_system_config_dirs())
 		add_system_config_dir(dir);
 	for (const auto& dir : find_system_data_dirs())
@@ -263,7 +274,10 @@ int main(int argc, char* argv[])
 	common_linux_setup();
 
 	if (holly_init(argc, argv))
+	{
+		session::fail("failed", "initialization failed");
 		die("Holly initialization failed\n");
+	}
 
 #if defined(USE_BREAKPAD)
 	auto async = std::async(std::launch::async, uploadCrashes, "/tmp");
@@ -279,6 +293,7 @@ int main(int argc, char* argv[])
 
 	holly_term();
 	os_UninstallFaultHandler();
+	session::finish();
 
 	return 0;
 }

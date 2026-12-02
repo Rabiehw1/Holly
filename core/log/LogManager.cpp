@@ -3,6 +3,7 @@
 // Refer to the license.txt file included.
 
 #include "LogManager.h"
+#include "Session.h"
 
 #include <algorithm>
 #include <cstdarg>
@@ -145,7 +146,8 @@ LogManager::LogManager()
 
 void LogManager::UpdateConfig()
 {
-	bool logToFile = config::loadBool("log", "LogToFile", false);
+	// With a session logs folder (Session.h), holly.log is always written.
+	bool logToFile = !session::logPath().empty() || config::loadBool("log", "LogToFile", false);
 	if (logToFile != IsListenerEnabled(LogListener::FILE_LISTENER))
 	{
 		if (!logToFile) {
@@ -155,7 +157,7 @@ void LogManager::UpdateConfig()
 #if defined(__ANDROID__) || defined(__APPLE__) || defined(TARGET_UWP)
 			std::string logPath = get_writable_data_path("holly.log");
 #else
-			std::string logPath = "holly.log";
+			std::string logPath = session::logPath().empty() ? "holly.log" : session::logPath();
 #endif
 			FileLogListener *listener = new FileLogListener(logPath);
 			if (!listener->IsValid())

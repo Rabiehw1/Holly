@@ -1,0 +1,144 @@
+name: Holly release
+
+# Every push to master becomes a release, tagged v<series>.<run number>
+# (series in .github/release-series). Assets and the manifest format are
+# described in README.md, "Launching, logs and releases".
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: holly-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Tag version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        sparse-checkout: .github
+    - name: Create tag
+      id: version
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        series=$(tr -d ' \n' < .github/release-series)
+        version="${series}.${{ github.run_number }}"
+        tag="v${version}"
+        # A re-run of the same workflow run finds its tag already in place.
+        if ! existing=$(gh api "repos/${{ github.repository }}/git/ref/tags/${tag}" \
+                          --jq .object.sha 2>/dev/null); then
+          existing=""
+        fi
+        if [ -z "$existing" ]; then
+          gh api "repos/${{ github.repository }}/git/refs" \
+            -f ref="refs/tags/${tag}" -f sha="${{ github.sha }}" > /dev/null
+        elif [ "$existing" != "${{ github.sha }}" ]; then
+          echo "::error::tag ${tag} already points at ${existing}"
+          exit 1
+        fi
+        echo "version=${version}" >> "$GITHUB_OUTPUT"
+        echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+        echo "Holly ${version} (${tag})" >> "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: Build Windows x86-64
+    needs: tag
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: cmd
+    steps:
+    - name: Set up build environment
+      run: |
+        choco install directx-sdk
+        echo DXSDK_DIR=C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)>> %GITHUB_ENV%
+    - uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ needs.tag.outputs.tag }}
+        fetch-depth: 0
+        submodules: recursive
+    - name: Build
+      run: |
+        cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact
+        cmake --build build --config Release --target install
+    - name: Check the build answers to its version
+      shell: bash
+      run: |
+        test -f artifact/bin/holly.exe
+        grep -a -q "v${{ needs.tag.outputs.version }}" artifact/bin/holly.exe
+    - name: Package
+      shell: bash
+      run: |
+        cp LICENSE artifact/bin/LICENSE.txt
+        cd artifact/bin
+        7z a "../../holly-${{ needs.tag.outputs.version }}-windows-x86_64.zip" .
+    - uses: actions/upload-artifact@v4
+      with:
+        name: holly-windows-x86_64
+        path: holly-${{ needs.tag.outputs.version }}-windows-x86_64.zip
+
+  publish:
+    name: Publish release
+    needs: [tag, windows]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.tag.outputs.version }}
+      TAG: ${{ needs.tag.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ needs.tag.outputs.tag }}
+        fetch-depth: 0
+    - uses: actions/download-artifact@v4
+      with:
+        name: holly-windows-x86_64
+        path: release
+    - name: Assemble release files
+      run: |
+        # Fixed name for .../releases/latest/download/<name> links.
+        cp "release/holly-${VERSION}-windows-x86_64.zip" release/holly-windows-x86_64.zip
+        python3 .github/scripts/holly-manifest.py release \
+          "${{ github.repository }}" "$TAG" "$VERSION" "${{ github.sha }}"
+        ls -l release
+    - name: Write release notes
+      run: |
+        prev=$(git tag --list "v$(tr -d ' \n' < .github/release-series).*" --sort=-v:refname \
+                 --merged "$TAG" | grep -v "^${TAG}$" | head -n1 || true)
+        {
+          echo "Automated build of ${GITHUB_SHA::7} on \`master\`."
+          echo
+          echo "- **Windows:** \`holly-${VERSION}-windows-x86_64.zip\`"
+          echo "- **Launchers:** \`manifest.json\` lists the files with hashes; \`SHA256SUMS\` covers everything"
+          echo
+          echo "### Changes"
+          if [ -n "$prev" ]; then
+            git log --no-merges --format='- %s (%h)' "${prev}..${TAG}"
+          else
+            git log --no-merges --format='- %s (%h)' -n 15 "$TAG"
+          fi
+        } > notes.md
+        cat notes.md
+    - name: Create release
+      run: |
+        if gh release view "$TAG" > /dev/null 2>&1; then
+          gh release upload "$TAG" release/* --clobber
+        else
+          gh release create "$TAG" release/* --verify-tag --latest \
+            --title "Holly ${VERSION}" --notes-file notes.md
+        fi

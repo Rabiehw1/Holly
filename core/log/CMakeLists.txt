@@ -10,5 +10,7 @@ if(NOT LIBRETRO)
             ConsoleListenerNix.cpp
             ConsoleListenerWin.cpp
             LogManager.cpp
-            LogManager.h)
+            LogManager.h
+            Session.cpp
+            Session.h)
 endif()

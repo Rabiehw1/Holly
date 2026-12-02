@@ -30,6 +30,9 @@ static void usage(const char *exe)
 	fprintf(stderr, "Options:\n");
 	fprintf(stderr, "-config section:key=value,...  set a transient config value.\n");
 	fprintf(stderr, "                               Transient config values won't be saved to emu.cfg.\n");
+	fprintf(stderr, "-config_path <folder>          folder for holly.cfg and data (default: next to holly)\n");
+	fprintf(stderr, "-logs_path <folder>            folder for holly.log and last-session.json\n");
+	fprintf(stderr, "                               (default: <config folder>/logs, or $HOLLY_LOGS)\n");
 	fprintf(stderr, "-help                          display this help\n");
 }
 
@@ -189,6 +192,12 @@ void parseCommandLine(int argc, const char * const argv[])
 		{
 			if (i < argc - 1)
 				parseConfigOption(argv[++i]);
+			continue;
+		}
+		// Launcher options, handled in log/Session.cpp
+		if (!strcmp(argv[i], "-config_path") || !strcmp(argv[i], "--config_path")
+				|| !strcmp(argv[i], "-logs_path") || !strcmp(argv[i], "--logs_path")) {
+			i++;
 			continue;
 		}
 		// macOS

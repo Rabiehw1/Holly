@@ -1,107 +1,74 @@
 # Holly
 
-[![Android CI](https://github.com/flyinghead/flycast/actions/workflows/android.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/android.yml)
-[![C/C++ CI](https://github.com/flyinghead/flycast/actions/workflows/c-cpp.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/c-cpp.yml)
-[![Nintendo Switch CI](https://github.com/flyinghead/flycast/actions/workflows/switch.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/switch.yml)
-[![Windows UWP CI](https://github.com/flyinghead/flycast/actions/workflows/uwp.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/uwp.yml)
-[![BSD CI](https://github.com/flyinghead/flycast/actions/workflows/bsd.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/bsd.yml)
+<img src="shell/linux/holly.png" alt="Holly logo" width="150"/>
 
-<img src="shell/linux/holly.png" alt="holly logo" width="150"/>
+**Holly** is a Sega Dreamcast emulator for Windows, named after the Dreamcast's main system chip. It is one of the consoles of **Arcadia**, the Windows app that runs both Holly and [Coppermine](https://github.com/Rabiehw1/Original-Xbox) (Original Xbox).
 
-**Holly** is a multi-platform Sega Dreamcast, Naomi, Naomi 2, and Atomiswave emulator derived from [**reicast**](https://github.com/skmp/reicast-emulator).
+Holly is a fork of [**Flycast**](https://github.com/flyinghead/flycast) by flyinghead and the Flycast contributors, itself derived from [reicast](https://github.com/skmp/reicast-emulator). All of Flycast's emulation is theirs; Holly renames it, adds the conventions Arcadia needs, and is building a clean-room Dreamcast boot ROM. Please report problems with Holly here, not to Flycast.
 
-Information about configuration and supported features can be found on [**TheArcadeStriker's holly wiki**](https://github.com/TheArcadeStriker/flycast-wiki/wiki).
+Holly is free software under the GNU General Public License, version 2 or later (see `LICENSE`).
 
-Join us on our [**Discord server**](https://discord.gg/X8YWP8w) for a chat.
+## Downloads
 
-## Downloads ![android](https://flyinghead.github.io/flycast-builds/android.jpg) ![windows](https://flyinghead.github.io/flycast-builds/windows.png) ![linux](https://flyinghead.github.io/flycast-builds/ubuntu.png) ![apple](https://flyinghead.github.io/flycast-builds/apple.png) ![switch](https://flyinghead.github.io/flycast-builds/switch.png) ![xbox](https://flyinghead.github.io/flycast-builds/xbox.png)
+Every push to `master` is built and published on [GitHub Releases](https://github.com/Rabiehw1/Holly/releases) as `holly-<version>-windows-x86_64.zip`. Arcadia installs and updates Holly for you.
 
-Get builds for your system from the [**builds page**](https://flyinghead.github.io/flycast-builds/) or [**GitHub Releases**](https://github.com/flyinghead/flycast/releases).
+## Launching, logs and releases
 
-- **Latest master builds:** regular builds from the `master` branch with recent fixes and updates.
-- **Nightly dev builds:** experimental builds with the latest features and changes.
-- **Stable tagged releases:** versioned release builds published on GitHub Releases.
+Holly follows the same conventions as Coppermine, so Arcadia can treat every console the same way.
 
-Automated test results are available from the builds page as well.
-
-## Install
-
-### Android ![android](https://flyinghead.github.io/flycast-builds/android.jpg)
-
-&emsp;Install Holly from [**Google Play**](https://play.google.com/store/apps/details?id=io.github.rabiehw1.holly).
-
-### Flatpak (Linux ![ubuntu logo](https://flyinghead.github.io/flycast-builds/ubuntu.png))
-
-1. [Set up Flatpak](https://www.flatpak.org/setup/).
-
-2. Install Holly from [Flathub](https://flathub.org/apps/details/io.github.rabiehw1.holly):
-
-&emsp;`flatpak install -y io.github.rabiehw1.holly`
-
-3. Run Holly:
-
-&emsp;`flatpak run io.github.rabiehw1.holly`
-
-### Homebrew (macOS ![apple logo](https://flyinghead.github.io/flycast-builds/apple.png))
-
-1. [Set up Homebrew](https://brew.sh) or run `brew update` if already installed.
-
-2. Choose one channel:
-
-| Channel              | Install command                                         |
-| -------------------- | ------------------------------------------------------- |
-| Master (recommended) | `brew install --cask flyinghead/flycast/flycast@master` |
-| Stable               | `brew install --cask flyinghead/flycast/flycast`        |
-| Nightly dev          | `brew install --cask flyinghead/flycast/flycast@dev`    |
-
-3. Run Holly from your Application folder
-
-&emsp;See the <a href="https://github.com/flyinghead/homebrew-flycast#readme">Holly tap</a> for updating, uninstalling, and switching channels.
-
-### iOS
-
-&emsp;Due to persistent harassment from an iOS user, support for this platform has been dropped.
-
-### Xbox One/Series ![xbox logo](https://flyinghead.github.io/flycast-builds/xbox.png)
-
-&emsp;Grab the latest build from [**the builds page**](https://flyinghead.github.io/flycast-builds/), or the [**GitHub Actions**](https://github.com/flyinghead/flycast/actions/workflows/uwp.yml). Then install it using the **Xbox Device Portal**.
-
-## Build from source
-
-### macOS
-
-&emsp;Right-click the bootstrap script and choose **Open**:
-
-&emsp;`shell/apple/generate_xcode_project.command`
-
-### Windows
-
-&emsp;Double-click the bootstrap script:
-
-&emsp;`shell\windows\generate_vs_project.bat`
-
-### Linux
-
-#### Dependencies
-
-- **C/C++ compiler toolchain** (e.g. `gcc`/`g++`)
-- **CMake**
-- **make**
-- **libcurl** (development headers)
-- **libudev** (development headers)
-- **SDL2** (development headers)
-- **Graphics API**: Vulkan, OpenGL
-
-#### Build
+### Command line
 
 ```
-$ git clone --recursive https://github.com/flyinghead/flycast.git
-$ cd holly
-$ mkdir build && cd build
-$ cmake ..
-$ make
+holly.exe [-config_path <folder>] [-logs_path <folder>] [-config section:key=value,...] [<game image>]
 ```
 
-## Packaging status
+- `-config_path`: folder for `emu.cfg` and the `data\` folder. Default: the folder holding `holly.exe`.
+- `-logs_path`: folder for the logs. Default: `<config folder>\logs`. The `HOLLY_LOGS` environment variable does the same.
+- `<game image>`: a `.gdi`, `.chd`, `.cdi` or `.cue` image to start straight away.
 
-[![Packaging status](https://repology.org/badge/vertical-allrepos/flycast.svg)](https://repology.org/project/flycast/versions)
+### Logs
+
+Files in the logs folder:
+
+- `holly.log`: everything Holly logs. Always written.
+- `last-session.json`: how the current or most recent run went.
+
+The previous run's files are kept as `holly.prev.log` and `last-session.prev.json`.
+
+`last-session.json` (schema 1):
+
+| Field | Meaning |
+|---|---|
+| `schema` | `1` |
+| `version`, `commit` | Holly version (`v0.1.N`) and commit |
+| `pid` | process ID |
+| `started`, `ended` | UTC times; `ended` is `null` while running |
+| `state` | `running`, `exited`, `failed` or `crashed`. `running` with a process that no longer exists means it ended without recording why. |
+| `detail` | short reason for `failed` or `crashed` |
+| `game` | path of the game being run, if any |
+| `log` | `holly.log` |
+
+### Releases
+
+The release workflow (`.github/workflows/holly-release.yml`) tags `v<series>.<run number>` (series in `.github/release-series`) and publishes:
+
+- `holly-<version>-windows-x86_64.zip`, plus `holly-windows-x86_64.zip` for fixed `releases/latest/download/` links
+- `manifest.json`: schema 1, the same format as Coppermine's. Fields `name` (`Holly`), `console` (`dreamcast`), `version`, `tag`, `commit`, `published`, `release_url`, and `assets` (`windows-x86_64`, and `bootrom` once the clean-room boot ROM ships), each with `name`, `url`, `size` and `sha256`.
+- `SHA256SUMS`
+
+## Clean-room boot ROM
+
+`bootrom/` holds a clean-room Dreamcast boot ROM, written only from public documentation and observed hardware behaviour. Its rules and per-file source log are in `bootrom/README.md`.
+
+## Build from source (Windows)
+
+Visual Studio 2022 with the C++ workload, CMake and Ninja, and the DirectX SDK (June 2010):
+
+```
+git clone --recursive https://github.com/Rabiehw1/Holly.git
+cd Holly
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+
+Flycast's other platforms (Linux, macOS, Android and others) are still in the source tree but are not built or supported by Holly.
