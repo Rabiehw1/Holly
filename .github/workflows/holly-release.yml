@@ -92,9 +92,29 @@ jobs:
         name: holly-windows-x86_64
         path: holly-${{ needs.tag.outputs.version }}-windows-x86_64.zip
 
+  bootrom:
+    name: Build clean-room boot ROM
+    needs: tag
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ needs.tag.outputs.tag }}
+        sparse-checkout: bootrom
+    - name: Install SH-4 compiler
+      run: sudo apt-get update && sudo apt-get install -y gcc-sh4-linux-gnu
+    - name: Build
+      run: |
+        make -C bootrom VERSION=${{ needs.tag.outputs.version }}
+        cp bootrom/build/holly-bootrom.bin holly-bootrom-${{ needs.tag.outputs.version }}.bin
+    - uses: actions/upload-artifact@v4
+      with:
+        name: holly-bootrom
+        path: holly-bootrom-${{ needs.tag.outputs.version }}.bin
+
   publish:
     name: Publish release
-    needs: [tag, windows]
+    needs: [tag, windows, bootrom]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.tag.outputs.version }}
@@ -108,6 +128,10 @@ jobs:
     - uses: actions/download-artifact@v4
       with:
         name: holly-windows-x86_64
+        path: release
+    - uses: actions/download-artifact@v4
+      with:
+        name: holly-bootrom
         path: release
     - name: Assemble release files
       run: |
@@ -124,6 +148,7 @@ jobs:
           echo "Automated build of ${GITHUB_SHA::7} on \`master\`."
           echo
           echo "- **Windows:** \`holly-${VERSION}-windows-x86_64.zip\`"
+          echo "- **Clean-room boot ROM (experimental):** \`holly-bootrom-${VERSION}.bin\` - see bootrom/README.md"
           echo "- **Launchers:** \`manifest.json\` lists the files with hashes; \`SHA256SUMS\` covers everything"
           echo
           echo "### Changes"

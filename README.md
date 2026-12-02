@@ -53,12 +53,12 @@ The previous run's files are kept as `holly.prev.log` and `last-session.prev.jso
 The release workflow (`.github/workflows/holly-release.yml`) tags `v<series>.<run number>` (series in `.github/release-series`) and publishes:
 
 - `holly-<version>-windows-x86_64.zip`, plus `holly-windows-x86_64.zip` for fixed `releases/latest/download/` links
-- `manifest.json`: schema 1, the same format as Coppermine's. Fields `name` (`Holly`), `console` (`dreamcast`), `version`, `tag`, `commit`, `published`, `release_url`, and `assets` (`windows-x86_64`, and `bootrom` once the clean-room boot ROM ships), each with `name`, `url`, `size` and `sha256`.
+- `manifest.json`: schema 1, the same format as Coppermine's. Fields `name` (`Holly`), `console` (`dreamcast`), `version`, `tag`, `commit`, `published`, `release_url`, and `assets` (`windows-x86_64`, and `bootrom` for the experimental clean-room boot ROM), each with `name`, `url`, `size` and `sha256`.
 - `SHA256SUMS`
 
 ## Clean-room boot ROM
 
-`bootrom/` holds a clean-room Dreamcast boot ROM, written only from public documentation and observed hardware behaviour. Its rules and per-file source log are in `bootrom/README.md`.
+`bootrom/` holds a clean-room Dreamcast boot ROM, written only from public documentation and observed hardware behaviour. It boots a test GD-ROM today but does not run commercial games yet. Its rules, per-file source log and roadmap are in `bootrom/README.md`; each release carries it as `holly-bootrom-<version>.bin`.
 
 ## Build from source (Windows)
 
