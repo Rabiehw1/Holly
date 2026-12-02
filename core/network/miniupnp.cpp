@@ -1,20 +1,20 @@
 /*
 	Copyright 2020 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #include "build.h"
 #ifndef FEAT_NO_MINIUPNPC
@@ -77,7 +77,7 @@ bool MiniUPnP::AddPortMapping(int port, bool tcp)
 								portStr.c_str(), // WAN port
 								portStr.c_str(), // LAN port
 								lanAddress,
-								"Flycast",
+								"Holly",
 								tcp ? "TCP" : "UDP",
 								nullptr,   // remote (peer) host address or nullptr for no restriction
 								"86400");  // port map lease duration (in seconds) or zero for "as long as possible"

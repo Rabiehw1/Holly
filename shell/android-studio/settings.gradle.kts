@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Flycast"
-include(":flycast")
+rootProject.name = "Holly"
+include(":holly")

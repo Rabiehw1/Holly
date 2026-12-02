@@ -73,14 +73,14 @@ if errorlevel 1 goto :fail
 
 call :say_success "Visual Studio project generated."
 
-if exist "build\flycast.sln" (
-    set "PROJECT_FILE=%CD%\build\flycast.sln"
+if exist "build\holly.sln" (
+    set "PROJECT_FILE=%CD%\build\holly.sln"
 ) else (
-    if exist "build\flycast.vcxproj" (
-        set "PROJECT_FILE=%CD%\build\flycast.vcxproj"
+    if exist "build\holly.vcxproj" (
+        set "PROJECT_FILE=%CD%\build\holly.vcxproj"
     ) else (
         echo.
-        echo Could not find build\flycast.sln or build\flycast.vcxproj.
+        echo Could not find build\holly.sln or build\holly.vcxproj.
         goto :fail
     )
 )
@@ -187,10 +187,10 @@ echo Installing Visual Studio Community 2022. This can take a while.
 exit /b %errorlevel%
 
 :say_success
-set "FLYCAST_MESSAGE=%~1"
-powershell -NoProfile -Command "Write-Host $env:FLYCAST_MESSAGE -ForegroundColor Green" 2>nul
+set "HOLLY_MESSAGE=%~1"
+powershell -NoProfile -Command "Write-Host $env:HOLLY_MESSAGE -ForegroundColor Green" 2>nul
 if errorlevel 1 echo %~1
-set "FLYCAST_MESSAGE="
+set "HOLLY_MESSAGE="
 exit /b 0
 
 :fail

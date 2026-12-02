@@ -188,7 +188,7 @@ void naomi_cart_LoadBios(const char *filename)
 			std::string parentPath = hostfs::storage().getParentPath(filename);
 			parentPath = hostfs::storage().getSubPath(parentPath, game->parent_name);
 			parent_archive.reset(OpenArchive(parentPath));
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 		}
 	}
 
@@ -228,7 +228,7 @@ static void loadMameRom(const std::string& path, const std::string& fileName, Lo
 			std::string parentPath = hostfs::storage().getParentPath(path);
 			parentPath = hostfs::storage().getSubPath(parentPath, game->parent_name);
 			parent_archive.reset(OpenArchive(parentPath));
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 		}
 		if (parent_archive != nullptr)
 			INFO_LOG(NAOMI, "Opened %s", game->parent_name);
@@ -462,7 +462,7 @@ static void loadDecryptedRom(const std::string& path, const std::string& fileNam
 		if (!loadBios("naomi", NULL, NULL, -1))
 		{
 			if (!bios_loaded)
-				throw FlycastException(Ts("Error: cannot load BIOS from naomi.zip"));
+				throw HollyException(Ts("Error: cannot load BIOS from naomi.zip"));
 		}
 	}
 
@@ -478,7 +478,7 @@ static void loadDecryptedRom(const std::string& path, const std::string& fileNam
 		// LST file
 		hostfs::File *fl = hostfs::storage().openFile(path, "r");
 		if (!fl)
-			throw FlycastException(strprintf(T("Error: can't open %s"), path.c_str()));
+			throw HollyException(strprintf(T("Error: can't open %s"), path.c_str()));
 		folder = hostfs::storage().getParentPath(path);
 
 		char t[512];
@@ -486,7 +486,7 @@ static void loadDecryptedRom(const std::string& path, const std::string& fileNam
 		if (!line)
 		{
 			delete fl;
-			throw FlycastException(Ts("Error: Invalid LST file"));
+			throw HollyException(Ts("Error: Invalid LST file"));
 		}
 
 		char* eon = strstr(line, "\n");
@@ -502,7 +502,7 @@ static void loadDecryptedRom(const std::string& path, const std::string& fileNam
 		if (!line)
 		{
 			delete fl;
-			throw FlycastException(Ts("Error: Invalid LST file"));
+			throw HollyException(Ts("Error: Invalid LST file"));
 		}
 
 		while (line)
@@ -528,7 +528,7 @@ static void loadDecryptedRom(const std::string& path, const std::string& fileNam
 		// BIN loading
 		hostfs::File* fp = hostfs::storage().openFile(path, "rb");
 		if (fp == nullptr)
-			throw FlycastException(strprintf(T("Error: can't open %s"), path.c_str()));
+			throw HollyException(strprintf(T("Error: can't open %s"), path.c_str()));
 
 		fp->seek(0, SEEK_END);
 		u32 file_size = (u32)fp->tell();
@@ -541,14 +541,14 @@ static void loadDecryptedRom(const std::string& path, const std::string& fileNam
 
 	INFO_LOG(NAOMI, "+%zd romfiles, %.2f MB set address space", files.size(), romSize / 1024.f / 1024.f);
 	if (romSize == 0)
-		throw FlycastException(Ts("Invalid empty ROM"));
+		throw HollyException(Ts("Invalid empty ROM"));
 
 	MD5Sum md5;
 
 	// Allocate space for the rom
 	u8 *romBase = (u8 *)malloc(romSize);
 	if (romBase == nullptr)
-		throw FlycastException(Ts("Out of memory"));
+		throw HollyException(Ts("Out of memory"));
 
 	bool load_error = false;
 
@@ -599,7 +599,7 @@ static void loadDecryptedRom(const std::string& path, const std::string& fileNam
 	if (load_error)
 	{
 		free(romBase);
-		throw FlycastException(Ts("Error: Failed to load BIN/DAT file"));
+		throw HollyException(Ts("Error: Failed to load BIN/DAT file"));
 	}
 	if (config::GGPOEnable)
 		md5.getDigest(settings.network.md5.game);

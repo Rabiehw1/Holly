@@ -1,18 +1,18 @@
 /*
-    This file is part of Flycast.
+    This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <cstdio>
 #include <cstdarg>
@@ -407,7 +407,7 @@ void retro_init()
 		ERROR_LOG(VMEM, "Cannot reserve memory space");
 
 #if defined(__linux__) || defined(__FreeBSD__)
-	// SDL evdev keyboard driver installs a SIGSEGV signal handler by default, which replaces flycast's one.
+	// SDL evdev keyboard driver installs a SIGSEGV signal handler by default, which replaces holly's one.
 	// Make sure to avoid this if SDL is initialized after the core (which happens).
 	setenv("SDL_NO_SIGNAL_HANDLERS", "1", 1);
 #endif
@@ -1228,7 +1228,7 @@ static void update_variables(bool first_startup)
 				emu.stop();
 				config::ThreadedRendering = !wasThreadedRendering;
 				emu.start();
-			} catch (const FlycastException& e) {
+			} catch (const HollyException& e) {
 				ERROR_LOG(COMMON, "%s", e.what());
 			}
 		}
@@ -1316,7 +1316,7 @@ void retro_run()
 			startTime = sh4_sched_now64();
 			emu.render();
 		}
-	} catch (const FlycastException& e) {
+	} catch (const HollyException& e) {
 		ERROR_LOG(COMMON, "%s", e.what());
 		os_notify(e.what(), 5000);
 		environ_cb(RETRO_ENVIRONMENT_SHUTDOWN, NULL);
@@ -1356,7 +1356,7 @@ static bool loadGame()
 {
 	try {
 		emu.loadGame(game_data.c_str());
-	} catch (const FlycastException& e) {
+	} catch (const HollyException& e) {
 		ERROR_LOG(BOOT, "%s", e.what());
 		os_notify(e.what(), 5000);
         retro_unload_game();
@@ -2443,7 +2443,7 @@ bool retro_load_game_special(unsigned game_type, const struct retro_game_info *i
 
 void retro_unload_game()
 {
-	INFO_LOG(COMMON, "Flycast unloading game");
+	INFO_LOG(COMMON, "Holly unloading game");
 	emu.unloadGame();
 	dreampotato::term();
 	game_data.clear();
@@ -2491,7 +2491,7 @@ bool retro_serialize(void *data, size_t size)
 	if (!first_run)
 		try {
 			emu.stop();
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 			ERROR_LOG(COMMON, "%s", e.what());
 			return false;
 		}
@@ -2518,7 +2518,7 @@ bool retro_unserialize(const void * data, size_t size)
 	if (!first_run)
 		try {
 			emu.stop();
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 			ERROR_LOG(COMMON, "%s", e.what());
 			return false;
 		}
@@ -2558,7 +2558,7 @@ const char* retro_get_system_directory()
 
 void retro_get_system_info(struct retro_system_info *info)
 {
-   info->library_name = "Flycast";
+   info->library_name = "Holly";
 #ifndef GIT_VERSION
 #define GIT_VERSION "undefined"
 #endif
@@ -3709,7 +3709,7 @@ static bool retro_set_eject_state(bool ejected)
 		try {
 			emu.insertGdrom(disk_paths[disk_index]);
 			return true;
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 			ERROR_LOG(GDROM, "%s", e.what());
 			return false;
 		}
@@ -3742,7 +3742,7 @@ static bool retro_set_image_index(unsigned index)
 
 		emu.insertGdrom(disk_paths[index]);
 		return true;
-	} catch (const FlycastException& e) {
+	} catch (const HollyException& e) {
 		ERROR_LOG(GDROM, "%s", e.what());
 		return false;
 	}

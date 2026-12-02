@@ -1,20 +1,20 @@
 /*
 	Copyright 2019 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "gui.h"
 #include "rend/osd.h"
@@ -418,7 +418,7 @@ void gui_open_settings()
 				try {
 					emu.stop();
 					gui_setState(GuiState::Commands);
-				} catch (const FlycastException& e) {
+				} catch (const HollyException& e) {
 					gui_stop_game(e.what());
 				}
 			}
@@ -476,12 +476,12 @@ void gui_stop_game(const std::string& message)
 		gui_setState(GuiState::Main);
 		reset_vmus();
 		if (!message.empty())
-			gui_error(Ts("Flycast has stopped.") + "\n\n" + message);
+			gui_error(Ts("Holly has stopped.") + "\n\n" + message);
 	}
 	else
 	{
 		if (!message.empty())
-			ERROR_LOG(COMMON, "Flycast has stopped: %s", message.c_str());
+			ERROR_LOG(COMMON, "Holly has stopped: %s", message.c_str());
 		// Exit emulator
 		dc_exit();
 	}
@@ -994,7 +994,7 @@ static void gui_display_content()
 							try {
 								emu.insertGdrom(game.path);
 								gui_setState(GuiState::Closed);
-							} catch (const FlycastException& e) {
+							} catch (const HollyException& e) {
 								gui_error(e.what());
 							}
 						}
@@ -1057,7 +1057,7 @@ static bool systemdir_selected_callback(bool cancelled, std::string selection)
 		if (!make_directory(data_path))
 		{
 			WARN_LOG(BOOT, "Cannot create 'data' directory: %s", data_path.c_str());
-			gui_error(Ts("Invalid selection:") + '\n' + Ts("Flycast cannot write to this folder."));
+			gui_error(Ts("Invalid selection:") + '\n' + Ts("Holly cannot write to this folder."));
 			return false;
 		}
 	}
@@ -1068,7 +1068,7 @@ static bool systemdir_selected_callback(bool cancelled, std::string selection)
 	if (file == nullptr)
 	{
 		WARN_LOG(BOOT, "Cannot write in the 'data' directory");
-		gui_error(Ts("Invalid selection:") + '\n' + Ts("Flycast cannot write to this folder."));
+		gui_error(Ts("Invalid selection:") + '\n' + Ts("Holly cannot write to this folder."));
 		return false;
 	}
 	fclose(file);
@@ -1096,7 +1096,7 @@ static bool systemdir_selected_callback(bool cancelled, std::string selection)
 
 static void gui_display_onboarding()
 {
-	const char *title = T("Select Flycast Home Folder");
+	const char *title = T("Select Holly Home Folder");
 	ImGui::OpenPopup(title);
 	select_file_popup(title, &systemdir_selected_callback);
 }
@@ -1136,7 +1136,7 @@ static void gui_network_start()
 					gui_setState(GuiState::Closed);
 				else
 					gui_stop_game();
-			} catch (const FlycastException& e) {
+			} catch (const HollyException& e) {
 				gui_stop_game(e.what());
 			}
 		}
@@ -1168,7 +1168,7 @@ static void gui_network_start()
 			try {
 				networkStatus.get();
 			}
-			catch (const FlycastException&) {
+			catch (const HollyException&) {
 			}
 			gui_stop_game();
 		}
@@ -1308,7 +1308,7 @@ static void gui_display_loadscreen()
 				if (ImGui::Button(T("Cancel"), ScaledVec2(100.f, 0)))
 					gameLoader.cancel();
 			}
-		} catch (const FlycastException& ex) {
+		} catch (const HollyException& ex) {
 			ERROR_LOG(BOOT, "%s", ex.what());
 #ifdef TEST_AUTOMATION
 			die("Game load failed");
@@ -1576,7 +1576,7 @@ void gui_loadState(bool inRam)
 			else
 				dc_loadstate(config::SavestateSlot);
 			emu.start();
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 			gui_stop_game(e.what());
 		}
 	}
@@ -1598,7 +1598,7 @@ void gui_saveState(bool stopRestart, bool inRam)
 
 			if (stopRestart)
 				emu.start();
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 			if (stopRestart)
 				gui_stop_game(e.what());
 			else
@@ -1634,7 +1634,7 @@ void gui_togglePause()
 			gui_setState(GuiState::Closed);
 			emu.start();
 		}
-	} catch (const FlycastException& e) {
+	} catch (const HollyException& e) {
 		gui_stop_game(e.what());
 	}
 }
@@ -1673,7 +1673,7 @@ void gui_takeScreenshot()
 		std::string date = timeToISO8601(time(nullptr));
 		std::replace(date.begin(), date.end(), '/', '-');
 		std::replace(date.begin(), date.end(), ':', '-');
-		std::string name = "Flycast-" + date + ".png";
+		std::string name = "Holly-" + date + ".png";
 
 		std::vector<u8> data;
 		getScreenshot(data);
@@ -1685,7 +1685,7 @@ void gui_takeScreenshot()
 			try {
 				hostfs::saveScreenshot(name, data);
 				os_notify(T("Screenshot saved"), 2000, name.c_str());
-			} catch (const FlycastException& e) {
+			} catch (const HollyException& e) {
 				os_notify(T("Error saving screenshot"), 5000, e.what());
 			}
 		}

@@ -12,7 +12,7 @@ endif()
 
 message(STATUS "Pre-seeding native macOS CMake feature checks for Xcode")
 
-function(_flycast_seed_darwin_xcode_probe name value)
+function(_holly_seed_darwin_xcode_probe name value)
 	if(NOT DEFINED ${name} AND NOT DEFINED CACHE{${name}})
 		set(${name} "${value}" CACHE INTERNAL "Pre-seeded native macOS feature-test result")
 	endif()
@@ -209,7 +209,7 @@ foreach(_probe IN ITEMS
 		NOWIDE_HAS_INIT_PRIORITY
 		NOWIDE_HAS_LFS
 		STDC_HEADERS)
-	_flycast_seed_darwin_xcode_probe(${_probe} 1)
+	_holly_seed_darwin_xcode_probe(${_probe} 1)
 endforeach()
 
 foreach(_probe IN ITEMS
@@ -267,7 +267,7 @@ foreach(_probe IN ITEMS
 		HAVE__WCSNICMP
 		LD_FLAG_Z_NOEXECSTACK
 		LIBC_IS_GLIBC)
-	_flycast_seed_darwin_xcode_probe(${_probe} "")
+	_holly_seed_darwin_xcode_probe(${_probe} "")
 endforeach()
 
 foreach(_probe IN ITEMS
@@ -275,7 +275,7 @@ foreach(_probe IN ITEMS
 		HAVE___INT32_LIBZIP
 		HAVE___INT64_LIBZIP
 		HAVE___INT8_LIBZIP)
-	_flycast_seed_darwin_xcode_probe(${_probe} FALSE)
+	_holly_seed_darwin_xcode_probe(${_probe} FALSE)
 endforeach()
 
 foreach(_probe IN ITEMS
@@ -283,38 +283,38 @@ foreach(_probe IN ITEMS
 		__INT32_LIBZIP
 		__INT64_LIBZIP
 		__INT8_LIBZIP)
-	_flycast_seed_darwin_xcode_probe(${_probe} "")
+	_holly_seed_darwin_xcode_probe(${_probe} "")
 endforeach()
 
-_flycast_seed_darwin_xcode_probe(HAVE_INT8_T_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(INT8_T_LIBZIP 1)
-_flycast_seed_darwin_xcode_probe(HAVE_UINT8_T_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(UINT8_T_LIBZIP 1)
-_flycast_seed_darwin_xcode_probe(HAVE_INT16_T_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(INT16_T_LIBZIP 2)
-_flycast_seed_darwin_xcode_probe(HAVE_UINT16_T_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(UINT16_T_LIBZIP 2)
-_flycast_seed_darwin_xcode_probe(HAVE_SHORT_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(SHORT_LIBZIP 2)
-_flycast_seed_darwin_xcode_probe(HAVE_INT32_T_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(INT32_T_LIBZIP 4)
-_flycast_seed_darwin_xcode_probe(HAVE_UINT32_T_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(UINT32_T_LIBZIP 4)
-_flycast_seed_darwin_xcode_probe(HAVE_INT_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(INT_LIBZIP 4)
+_holly_seed_darwin_xcode_probe(HAVE_INT8_T_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(INT8_T_LIBZIP 1)
+_holly_seed_darwin_xcode_probe(HAVE_UINT8_T_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(UINT8_T_LIBZIP 1)
+_holly_seed_darwin_xcode_probe(HAVE_INT16_T_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(INT16_T_LIBZIP 2)
+_holly_seed_darwin_xcode_probe(HAVE_UINT16_T_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(UINT16_T_LIBZIP 2)
+_holly_seed_darwin_xcode_probe(HAVE_SHORT_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(SHORT_LIBZIP 2)
+_holly_seed_darwin_xcode_probe(HAVE_INT32_T_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(INT32_T_LIBZIP 4)
+_holly_seed_darwin_xcode_probe(HAVE_UINT32_T_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(UINT32_T_LIBZIP 4)
+_holly_seed_darwin_xcode_probe(HAVE_INT_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(INT_LIBZIP 4)
 
-# Flycast supports x86_64 and arm64 macOS builds; both use LP64.
-_flycast_seed_darwin_xcode_probe(HAVE_INT64_T_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(INT64_T_LIBZIP 8)
-_flycast_seed_darwin_xcode_probe(HAVE_UINT64_T_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(UINT64_T_LIBZIP 8)
-_flycast_seed_darwin_xcode_probe(HAVE_LONG_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(LONG_LIBZIP 8)
-_flycast_seed_darwin_xcode_probe(HAVE_LONG_LONG_LIBZIP TRUE)
-_flycast_seed_darwin_xcode_probe(LONG_LONG_LIBZIP 8)
-_flycast_seed_darwin_xcode_probe(HAVE_SIZEOF_OFF_T TRUE)
-_flycast_seed_darwin_xcode_probe(SIZEOF_OFF_T 8)
-_flycast_seed_darwin_xcode_probe(HAVE_SIZEOF_SIZE_T TRUE)
-_flycast_seed_darwin_xcode_probe(SIZEOF_SIZE_T 8)
+# Holly supports x86_64 and arm64 macOS builds; both use LP64.
+_holly_seed_darwin_xcode_probe(HAVE_INT64_T_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(INT64_T_LIBZIP 8)
+_holly_seed_darwin_xcode_probe(HAVE_UINT64_T_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(UINT64_T_LIBZIP 8)
+_holly_seed_darwin_xcode_probe(HAVE_LONG_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(LONG_LIBZIP 8)
+_holly_seed_darwin_xcode_probe(HAVE_LONG_LONG_LIBZIP TRUE)
+_holly_seed_darwin_xcode_probe(LONG_LONG_LIBZIP 8)
+_holly_seed_darwin_xcode_probe(HAVE_SIZEOF_OFF_T TRUE)
+_holly_seed_darwin_xcode_probe(SIZEOF_OFF_T 8)
+_holly_seed_darwin_xcode_probe(HAVE_SIZEOF_SIZE_T TRUE)
+_holly_seed_darwin_xcode_probe(SIZEOF_SIZE_T 8)
 
 unset(_probe)

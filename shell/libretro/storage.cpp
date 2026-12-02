@@ -1,18 +1,18 @@
 /*
-    This file is part of Flycast.
+    This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "storage.h"
 
@@ -126,7 +126,7 @@ hostfs::File *hostfs::LibretroStorage::openFile(const std::string& path, const s
 			case 'T':
 			case 't':
 				// Binary mode unfortunately just gets assumed by default...
-				// TODO: Do any of Flycast's text parsers require text mode?
+				// TODO: Do any of Holly's text parsers require text mode?
 				break;
 
 			default:

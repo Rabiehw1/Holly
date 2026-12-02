@@ -42,13 +42,13 @@ if(APPLE)
 endif()
 
 if(LIBRETRO)
-	project(flycast_libretro)
+	project(holly_libretro)
 else()
-	project(flycast)
+	project(holly)
 endif()
 
-option(FLYCAST_PRESEED_DARWIN_XCODE_CHECKS "Pre-seed stable macOS feature checks for faster Xcode generation" ON)
-if(FLYCAST_PRESEED_DARWIN_XCODE_CHECKS)
+option(HOLLY_PRESEED_DARWIN_XCODE_CHECKS "Pre-seed stable macOS feature checks for faster Xcode generation" ON)
+if(HOLLY_PRESEED_DARWIN_XCODE_CHECKS)
 	include(DarwinXcodeProbeCache)
 endif()
 
@@ -103,7 +103,7 @@ option(USE_BREAKPAD "Build and link with breakpad library" ON)
 option(USE_LUA "Build with Lua support" ON)
 option(ENABLE_GDB_SERVER "Build with GDB debugging support" OFF)
 option(ENABLE_DC_PROFILER "Build with support for target machine (SH4) profiler" OFF)
-option(ENABLE_FC_PROFILER "Build with support for host app (Flycast) profiler" OFF)
+option(ENABLE_FC_PROFILER "Build with support for host app (Holly) profiler" OFF)
 option(USE_DISCORD "Use Discord Presence API" OFF)
 option(USE_LIBCDIO "Use libcdio for CDROM access" OFF)
 
@@ -126,7 +126,7 @@ include(CMakeRC)
 
 if(ENABLE_CTEST)
 	include(CTest)
-	add_compile_definitions(FLYCAST_TEST_FILES="${CMAKE_CURRENT_SOURCE_DIR}/tests/files")
+	add_compile_definitions(HOLLY_TEST_FILES="${CMAKE_CURRENT_SOURCE_DIR}/tests/files")
 endif()
 
 if(IOS AND NOT LIBRETRO)
@@ -178,7 +178,7 @@ if(NINTENDO_SWITCH)
 		target_compile_definitions(${PROJECT_NAME} PRIVATE LIBRETRO HAVE_LIBNX HAVE_OPENGL HAVE_OIT)
 		find_path(GLEXT_H_INCLUDE_DIR NAMES GL/glext.h REQUIRED)
 		target_include_directories(${PROJECT_NAME} PRIVATE ${GLEXT_H_INCLUDE_DIR})
-		set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "flycast_libretro_libnx")
+		set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "holly_libretro_libnx")
 		set(CMAKE_STATIC_LIBRARY_PREFIX "")
 	else()
 		add_executable(${PROJECT_NAME} core/emulator.cpp)
@@ -211,7 +211,7 @@ elseif(LIBRETRO)
 			target_link_options(${PROJECT_NAME} PRIVATE "-Wl,--version-script,${CMAKE_CURRENT_SOURCE_DIR}/shell/libretro/link.T")
 		endif()
 	endif()
-	set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "flycast_libretro"
+	set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "holly_libretro"
 	  XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO"
 	  XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY ""
     )
@@ -409,27 +409,27 @@ if(USE_BREAKPAD AND NOT LIBRETRO)
 				COMMAND mkdir -p ../symbols
 				COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build/breakpad/dump_syms
 					-a x86_64
-					-g ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/Flycast.app.dSYM
-					$<TARGET_FILE:flycast> > ../symbols/Flycast-x64.sym
+					-g ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/Holly.app.dSYM
+					$<TARGET_FILE:holly> > ../symbols/Holly-x64.sym
 				COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build/breakpad/dump_syms
 					-a arm64
-					-g ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/Flycast.app.dSYM
-					$<TARGET_FILE:flycast> > ../symbols/Flycast-arm64.sym
+					-g ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/Holly.app.dSYM
+					$<TARGET_FILE:holly> > ../symbols/Holly-arm64.sym
 			)
 		else()
 			add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 				COMMAND sleep 20
 				COMMAND mkdir -p ../symbols
-				COMMAND dsymutil $<TARGET_FILE:flycast>
-					-o ${CMAKE_CURRENT_BINARY_DIR}/Flycast.app.dSYM
+				COMMAND dsymutil $<TARGET_FILE:holly>
+					-o ${CMAKE_CURRENT_BINARY_DIR}/Holly.app.dSYM
 				COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build/breakpad/dump_syms
 					-a x86_64
-					-g ${CMAKE_CURRENT_BINARY_DIR}/Flycast.app.dSYM
-					$<TARGET_FILE:flycast> > ../symbols/Flycast-x64.sym
+					-g ${CMAKE_CURRENT_BINARY_DIR}/Holly.app.dSYM
+					$<TARGET_FILE:holly> > ../symbols/Holly-x64.sym
 				COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build/breakpad/dump_syms
 					-a arm64
-					-g ${CMAKE_CURRENT_BINARY_DIR}/Flycast.app.dSYM
-					$<TARGET_FILE:flycast> > ../symbols/Flycast-arm64.sym
+					-g ${CMAKE_CURRENT_BINARY_DIR}/Holly.app.dSYM
+					$<TARGET_FILE:holly> > ../symbols/Holly-arm64.sym
 			)
 		endif()
 	endif()
@@ -662,8 +662,8 @@ endif()
 
 if(UNIX AND NOT APPLE AND NOT ANDROID)
 	add_definitions(
-		-DFLYCAST_DATADIR="${CMAKE_INSTALL_FULL_DATADIR}/${PROJECT_NAME}/"
-		-DFLYCAST_SYSCONFDIR="${CMAKE_INSTALL_FULL_SYSCONFDIR}/${PROJECT_NAME}/"
+		-DHOLLY_DATADIR="${CMAKE_INSTALL_FULL_DATADIR}/${PROJECT_NAME}/"
+		-DHOLLY_SYSCONFDIR="${CMAKE_INSTALL_FULL_SYSCONFDIR}/${PROJECT_NAME}/"
 	)
 
 	if(USE_GLES2)
@@ -944,7 +944,7 @@ if(USE_DISCORD AND NOT LIBRETRO)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE USE_DISCORD)
 endif()
 
-target_link_libraries(${PROJECT_NAME} PRIVATE flycast::res)
+target_link_libraries(${PROJECT_NAME} PRIVATE holly::res)
 
 if(LIBRETRO)
 	target_include_directories(${PROJECT_NAME} PRIVATE core/deps/libretro-common/include)
@@ -1270,7 +1270,7 @@ if(NOT LIBRETRO)
 
 	if(ANDROID)
 		target_compile_definitions(${PROJECT_NAME} PRIVATE GLES GLES3)
-		add_subdirectory(shell/android-studio/flycast/src/main/jni/src)
+		add_subdirectory(shell/android-studio/holly/src/main/jni/src)
 		target_link_libraries(${PROJECT_NAME} PRIVATE android log)
 
 		set(GAMESDK_THREAD_CHECKS 0)
@@ -1299,8 +1299,8 @@ if(NOT LIBRETRO)
 					shell/apple/emulator-ios/emulator/ios_gamepad.h
 					shell/apple/emulator-ios/emulator/ios_keyboard.h
 					shell/apple/emulator-ios/emulator/ios_mouse.h
-					shell/apple/emulator-ios/emulator/FlycastViewController.h
-					shell/apple/emulator-ios/emulator/FlycastViewController.mm
+					shell/apple/emulator-ios/emulator/HollyViewController.h
+					shell/apple/emulator-ios/emulator/HollyViewController.mm
 					shell/apple/emulator-ios/emulator/PadViewController.h
 					shell/apple/emulator-ios/emulator/PadViewController.mm
 					shell/apple/emulator-ios/emulator/EditPadViewController.h
@@ -1312,12 +1312,12 @@ if(NOT LIBRETRO)
 					shell/apple/emulator-ios/emulator/iCade-iOS/iCadeReaderView.m
 					shell/apple/emulator-ios/emulator/iCade-iOS/iCadeState.h)
 			target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fobjc-arc -fmodules>)
-			set_source_files_properties(shell/apple/emulator-ios/emulator/FlycastViewController.mm PROPERTIES COMPILE_OPTIONS -fcxx-modules)
+			set_source_files_properties(shell/apple/emulator-ios/emulator/HollyViewController.mm PROPERTIES COMPILE_OPTIONS -fcxx-modules)
 			set_source_files_properties(shell/apple/emulator-ios/emulator/iCade-iOS/iCadeReaderView.m PROPERTIES COMPILE_OPTIONS -fno-objc-arc)
 
 			set(IOS_RESOURCES
 				shell/apple/emulator-ios/emulator/Images.xcassets
-				shell/apple/emulator-ios/emulator/FlycastStoryboard.storyboard
+				shell/apple/emulator-ios/emulator/HollyStoryboard.storyboard
 				shell/apple/emulator-ios/emulator/LaunchScreen.storyboard
 				shell/apple/emulator-ios/emulator/PadViewController.xib
 				shell/apple/emulator-ios/emulator/EditPadViewController.xib)
@@ -1326,12 +1326,12 @@ if(NOT LIBRETRO)
 			set_source_files_properties(${IOS_RESOURCES} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 
 			set_target_properties(${PROJECT_NAME} PROPERTIES
-				OUTPUT_NAME "Flycast"
+				OUTPUT_NAME "Holly"
 				MACOSX_BUNDLE YES
-				MACOSX_BUNDLE_EXECUTABLE_NAME "Flycast"
+				MACOSX_BUNDLE_EXECUTABLE_NAME "Holly"
 				MACOSX_BUNDLE_INFO_STRING ""
-				MACOSX_BUNDLE_GUI_IDENTIFIER "com.flyinghead.Flycast"
-				MACOSX_BUNDLE_BUNDLE_NAME "com.flyinghead.Flycast"
+				MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.rabiehw1.holly"
+				MACOSX_BUNDLE_BUNDLE_NAME "io.github.rabiehw1.holly"
 				MACOSX_BUNDLE_LONG_VERSION_STRING "${GIT_VERSION}"
 				MACOSX_BUNDLE_SHORT_VERSION_STRING "${TAG_VERSION}"
 				MACOSX_BUNDLE_BUNDLE_VERSION "${GIT_HASH}"
@@ -1339,7 +1339,7 @@ if(NOT LIBRETRO)
 				MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/shell/apple/emulator-ios/plist.in
 
 				XCODE_ATTRIBUTE_DEBUG_INFORMATION_FORMAT "dwarf-with-dsym"
-				XCODE_ATTRIBUTE_GCC_PREFIX_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/shell/apple/emulator-ios/emulator/flycast-ios-Prefix.pch"
+				XCODE_ATTRIBUTE_GCC_PREFIX_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/shell/apple/emulator-ios/emulator/holly-ios-Prefix.pch"
 				XCODE_ATTRIBUTE_GCC_PRECOMPILE_PREFIX_HEADER "YES"
 				XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO"
 				XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY ""
@@ -1347,7 +1347,7 @@ if(NOT LIBRETRO)
 				XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES
 				XCODE_ATTRIBUTE_COMBINE_HIDPI_IMAGES NO
 				XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
-				XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.flyinghead.Flycast")
+				XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "io.github.rabiehw1.holly")
 
 			find_library(UIKIT UIKit)
 			find_library(FOUNDATION Foundation)
@@ -1363,24 +1363,24 @@ if(NOT LIBRETRO)
 				${AUDIOTOOLBOX}
 				${AVFOUNDATION})
 
-			add_custom_target(Flycast.IPA ALL
+			add_custom_target(Holly.IPA ALL
 				DEPENDS ${PROJECT_NAME}
 				COMMENT "Building IPA"
 				COMMAND mkdir -p ${CMAKE_CURRENT_BINARY_DIR}/Payload
 				COMMAND rm -rf ${CMAKE_CURRENT_BINARY_DIR}/Payload/*
-				COMMAND cp -r ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>-${CMAKE_OSX_SYSROOT}/Flycast.app ${CMAKE_CURRENT_BINARY_DIR}/Payload
-				COMMAND for lib in ${CMAKE_CURRENT_BINARY_DIR}/Payload/Flycast.app/Frameworks/*.dylib
+				COMMAND cp -r ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>-${CMAKE_OSX_SYSROOT}/Holly.app ${CMAKE_CURRENT_BINARY_DIR}/Payload
+				COMMAND for lib in ${CMAKE_CURRENT_BINARY_DIR}/Payload/Holly.app/Frameworks/*.dylib
 				COMMAND do xcrun bitcode_strip -r $lib -o $lib
 				COMMAND done
-				COMMAND ldid -S${CMAKE_CURRENT_SOURCE_DIR}/shell/apple/emulator-ios/emulator/flycast.entitlements ${CMAKE_CURRENT_BINARY_DIR}/Payload/Flycast.app/Flycast
-				COMMAND ${CMAKE_COMMAND} -E tar "cfv" "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>-${CMAKE_OSX_SYSROOT}/Flycast.ipa" --format=zip ${CMAKE_CURRENT_BINARY_DIR}/Payload)
+				COMMAND ldid -S${CMAKE_CURRENT_SOURCE_DIR}/shell/apple/emulator-ios/emulator/holly.entitlements ${CMAKE_CURRENT_BINARY_DIR}/Payload/Holly.app/Holly
+				COMMAND ${CMAKE_COMMAND} -E tar "cfv" "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>-${CMAKE_OSX_SYSROOT}/Holly.ipa" --format=zip ${CMAKE_CURRENT_BINARY_DIR}/Payload)
 		else()
 
 			add_subdirectory(core/deps/Syphon)
 			target_link_libraries(${PROJECT_NAME} PRIVATE Syphon)
 			add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy ${SYPHON_METALLIB}
-				$<TARGET_FILE_DIR:flycast>/../Resources/)
+				$<TARGET_FILE_DIR:holly>/../Resources/)
 			target_compile_definitions(${PROJECT_NAME} PRIVATE VIDEO_ROUTING)
 
 			target_sources(${PROJECT_NAME} PRIVATE
@@ -1395,23 +1395,23 @@ if(NOT LIBRETRO)
 			set_source_files_properties(${ASSETS} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 
 			set_target_properties(${PROJECT_NAME} PROPERTIES
-				OUTPUT_NAME "Flycast"
+				OUTPUT_NAME "Holly"
 				MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/shell/apple/emulator-osx/MacOSXBundleInfo.plist.in
-				MACOSX_BUNDLE_EXECUTABLE_NAME "Flycast"
+				MACOSX_BUNDLE_EXECUTABLE_NAME "Holly"
 				MACOSX_BUNDLE_INFO_STRING ""
 				MACOSX_BUNDLE_ICON_FILE "AppIcon"
-				MACOSX_BUNDLE_GUI_IDENTIFIER "com.flyinghead.Flycast"
+				MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.rabiehw1.holly"
 				MACOSX_BUNDLE_LONG_VERSION_STRING "${GIT_VERSION}"
 				MACOSX_BUNDLE_SHORT_VERSION_STRING "${TAG_VERSION}"
 				MACOSX_BUNDLE_BUNDLE_VERSION "${GIT_HASH}"
-				MACOSX_BUNDLE_BUNDLE_NAME "Flycast"
+				MACOSX_BUNDLE_BUNDLE_NAME "Holly"
 				MACOSX_BUNDLE_COPYRIGHT "Copyright © ${YEAR} Flycast contributors. All rights reserved."
 				XCODE_ATTRIBUTE_DEBUG_INFORMATION_FORMAT "dwarf"
 				XCODE_ATTRIBUTE_DEBUG_INFORMATION_FORMAT[variant=RelWithDebInfo] "dwarf-with-dsym"
 				XCODE_ATTRIBUTE_CLANG_DEBUG_INFORMATION_LEVEL[variant=RelWithDebInfo] "line-tables-only"
 				XCODE_ATTRIBUTE_DEPLOYMENT_POSTPROCESSING[variant=RelWithDebInfo] YES
 				XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
-				XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.flyinghead.Flycast"
+				XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "io.github.rabiehw1.holly"
 				BUILD_WITH_INSTALL_RPATH TRUE
 				INSTALL_RPATH "@loader_path/../Frameworks"
 			)
@@ -1438,7 +1438,7 @@ if(NOT LIBRETRO)
 				endif()
 				add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 					COMMAND ${CMAKE_COMMAND} -E copy "${MOLTENVK_DYLIB_PATH}"
-					$<TARGET_FILE_DIR:flycast>/../Frameworks/libMoltenVK.dylib)
+					$<TARGET_FILE_DIR:holly>/../Frameworks/libMoltenVK.dylib)
 			endif()
 		endif()
 	elseif(UNIX)
@@ -1458,12 +1458,12 @@ if(NOT LIBRETRO)
 			string(REPLACE "9.9.9.9" ${MS_VERSION} MANIFEST ${MANIFEST})
 			file(WRITE ${CMAKE_BINARY_DIR}/Package.appxmanifest ${MANIFEST})
 			set(ResourceFiles ${CMAKE_BINARY_DIR}/Package.appxmanifest
-					shell/uwp/flycast150.png
-					shell/uwp/flycast50.png
-					shell/uwp/flycast44.png
+					shell/uwp/holly150.png
+					shell/uwp/holly50.png
+					shell/uwp/holly44.png
 					shell/uwp/splash.png
-					shell/uwp/flycast44.targetsize-48_altform-unplated.png
-					shell/uwp/flycast44.targetsize-48_altform-lightunplated.png
+					shell/uwp/holly44.targetsize-48_altform-unplated.png
+					shell/uwp/holly44.targetsize-48_altform-lightunplated.png
 					core/deps/SDL/src/main/winrt/SDL2-WinRTResource_BlankCursor.cur
 					core/deps/SDL/src/main/winrt/SDL2-WinRTResources.rc)
 			target_sources(${PROJECT_NAME} PRIVATE
@@ -1486,7 +1486,7 @@ if(NOT LIBRETRO)
 				target_compile_definitions(${PROJECT_NAME} PRIVATE VIDEO_ROUTING)
 			endif()
 
-			target_sources(${PROJECT_NAME} PRIVATE shell/windows/flycast.rc)
+			target_sources(${PROJECT_NAME} PRIVATE shell/windows/holly.rc)
 			target_link_libraries(${PROJECT_NAME} PRIVATE dsound winmm ws2_32 wsock32 xinput9_1_0 cfgmgr32 wininet psapi setupapi)
 		endif()
 	endif()
@@ -1523,22 +1523,22 @@ if(NINTENDO_SWITCH)
 			COMMAND ${CMAKE_COMMAND} -E chdir combined-objs/tinygettext
 				${CMAKE_AR} -x $<TARGET_FILE:tinygettext::tinygettext>
 			COMMAND ${CMAKE_COMMAND} -E chdir combined-objs/res
-				${CMAKE_AR} -x $<TARGET_FILE:flycast::res>
-			COMMAND ${CMAKE_AR} -rs flycast_libretro_libnx.a combined-objs/*/*.o
+				${CMAKE_AR} -x $<TARGET_FILE:holly::res>
+			COMMAND ${CMAKE_AR} -rs holly_libretro_libnx.a combined-objs/*/*.o
 			COMMAND ${CMAKE_COMMAND} -E rm -rf combined-objs
 			WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}
 			DEPENDS xxHash::xxhash chdr-static zip libzstd_static
 				tinygettext::tinygettext ${PROJECT_NAME})
 	else()
-		nx_generate_nacp(flycast.nacp NAME "Flycast" AUTHOR "flyinghead, M4xw" VERSION "${GIT_VERSION}")
-		nx_create_nro(flycast NACP flycast.nacp ICON "${CMAKE_SOURCE_DIR}/shell/switch/flycast.jpeg")
+		nx_generate_nacp(holly.nacp NAME "Holly" AUTHOR "flyinghead, M4xw" VERSION "${GIT_VERSION}")
+		nx_create_nro(holly NACP holly.nacp ICON "${CMAKE_SOURCE_DIR}/shell/switch/holly.jpeg")
 	endif()
 endif()
 
 if(IOS)
-	install(FILES "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>-${CMAKE_OSX_SYSROOT}/Flycast.ipa" TYPE BIN)
+	install(FILES "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>-${CMAKE_OSX_SYSROOT}/Holly.ipa" TYPE BIN)
 elseif(NINTENDO_SWITCH AND NOT LIBRETRO)
-	install(FILES ${CMAKE_BINARY_DIR}/flycast.nro DESTINATION "${CMAKE_INSTALL_BINDIR}")
+	install(FILES ${CMAKE_BINARY_DIR}/holly.nro DESTINATION "${CMAKE_INSTALL_BINDIR}")
 elseif(LIBRETRO)
 	install(TARGETS ${PROJECT_NAME} DESTINATION "${CMAKE_INSTALL_LIBDIR}/libretro")
 else()
@@ -1555,7 +1555,7 @@ if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT LIBRETRO)
 	install(FILES shell/linux/${PROJECT_NAME}.png
 		DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/pixmaps"
 	)
-	install(FILES shell/linux/org.${PROJECT_NAME}.Flycast.metainfo.xml
+	install(FILES shell/linux/org.${PROJECT_NAME}.Holly.metainfo.xml
 		DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/metainfo"
 	)
 	foreach(size 16 32 64 128 256 512)

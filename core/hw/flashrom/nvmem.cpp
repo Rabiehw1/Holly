@@ -1,20 +1,20 @@
 /*
 	Copyright 2023 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "nvmem.h"
 #include "flashrom.h"
@@ -80,7 +80,7 @@ static void add_isp_to_nvmem(DCFlashChip *flash, const char *username)
 		isp1._unknown[3] = 1;
 		memcpy(isp1.sega, "SEGA", 4);
 		if (username == nullptr || username[0] == '\0')
-			strcpy(isp1.username, "flycast1");
+			strcpy(isp1.username, "holly1");
 		else
 			strncpy(isp1.username, username, sizeof(isp1.username) - 1);
 		strcpy(isp1.password, "password");
@@ -91,7 +91,7 @@ static void add_isp_to_nvmem(DCFlashChip *flash, const char *username)
 		memset(block, 0, sizeof(block));
 		flash->WriteBlock(FLASH_PT_USER, FLASH_USER_ISP1 + 1, block);
 		flash->WriteBlock(FLASH_PT_USER, FLASH_USER_ISP1 + 2, block);
-		strcpy((char *)block + 2, "flycast@gmail.com");
+		strcpy((char *)block + 2, "holly@gmail.com");
 		flash->WriteBlock(FLASH_PT_USER, FLASH_USER_ISP1 + 3, block);
 		memset(block, 0, sizeof(block));
 		flash->WriteBlock(FLASH_PT_USER, FLASH_USER_ISP1 + 4, block);
@@ -101,7 +101,7 @@ static void add_isp_to_nvmem(DCFlashChip *flash, const char *username)
 		flash_isp2_block isp2{};
 		memcpy(isp2.sega, "SEGA", 4);
 		if (username == nullptr || username[0] == '\0')
-			strcpy(isp2.username, "flycast2");
+			strcpy(isp2.username, "holly2");
 		else
 			strncpy(isp2.username, username, sizeof(isp2.username) - 1);
 		strcpy(isp2.password, "password");

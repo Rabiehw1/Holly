@@ -1,20 +1,20 @@
 /*
 	Copyright 2025 Flyinghead <flyinghead.github@gmail.com>
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #ifdef USE_ICE
 #include "ice.h"
@@ -118,7 +118,7 @@ public:
 				room = "aeroi";
 			// TODO sega tetris, hell gate
 			else
-				throw FlycastException(i18n::Ts("Game not supported"));
+				throw HollyException(i18n::Ts("Game not supported"));
 			this->username = username;
 		}
 		EventManager::listen(Event::Start, onEmuEvent, this);
@@ -234,7 +234,7 @@ private:
 		std::error_code ec;
 		WsClient::connection_ptr con = wsclient.get_connection("ws://lobby.flyca.st/" + room, ec);
 		if (ec)
-			throw FlycastException(i18n::Ts("Connection to lobby failed:") + ' ' + ec.message());
+			throw HollyException(i18n::Ts("Connection to lobby failed:") + ' ' + ec.message());
 		hdl = con->get_handle();
 		// Set handlers
 		con->set_open_handler([this](websocketpp::connection_hdl hdl)
@@ -434,14 +434,14 @@ private:
 		juice_turn_server_t turnServer {};
 		turnServer.host = config.stun_server_host;
 		turnServer.port = config.stun_server_port;
-		turnServer.username = "flycast";
+		turnServer.username = "holly";
 		turnServer.password = "rules";
 		config.turn_servers = &turnServer;
 		config.turn_servers_count = 1;
 
 		agent = juice_create(&config);
 		if (agent == nullptr)
-			throw FlycastException(i18n::Ts("Connection failed"));
+			throw HollyException(i18n::Ts("Connection failed"));
 		juice_gather_candidates(agent);
 	}
 

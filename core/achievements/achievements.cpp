@@ -1,18 +1,18 @@
 /*
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 // Derived from duckstation: https://github.com/stenzek/duckstation/blob/master/src/core/achievements.cpp
 // SPDX-FileCopyrightText: 2019-2023 Connor McLaughlin <stenzek@gmail.com>
@@ -291,13 +291,13 @@ void Achievements::setHostOverride(const std::string& host)
 void Achievements::loadCache()
 {
 	cachePath = get_writable_data_path("achievements/");
-	flycast::mkdir(cachePath.c_str(), 0755);
-	DIR *dir = flycast::opendir(cachePath.c_str());
+	holly::mkdir(cachePath.c_str(), 0755);
+	DIR *dir = holly::opendir(cachePath.c_str());
 	if (dir != nullptr)
 	{
 		while (true)
 		{
-			dirent *direntry = flycast::readdir(dir);
+			dirent *direntry = holly::readdir(dir);
 			if (direntry == nullptr)
 				break;
 			std::string name = direntry->d_name;
@@ -308,7 +308,7 @@ void Achievements::loadCache()
 			std::lock_guard<std::mutex> _(cacheMutex);
 			cacheMap[v] = name;
 		}
-		flycast::closedir(dir);
+		holly::closedir(dir);
 	}
 }
 
@@ -427,7 +427,7 @@ void Achievements::clientLoginWithPasswordCallback(int result, const char *error
 		std::string errorMsg = rc_error_str(result);
 		if (error_message != nullptr)
 			errorMsg += ": " + std::string(error_message);
-		promise->set_exception(std::make_exception_ptr(FlycastException(errorMsg)));
+		promise->set_exception(std::make_exception_ptr(HollyException(errorMsg)));
 		delete promise;
 		WARN_LOG(COMMON, "RA Login failed: %s", errorMsg.c_str());
 		return;
@@ -437,7 +437,7 @@ void Achievements::clientLoginWithPasswordCallback(int result, const char *error
 	if (!user || !user->token)
 	{
 		WARN_LOG(COMMON, "RA: rc_client_get_user_info() returned NULL");
-		promise->set_exception(std::make_exception_ptr(FlycastException(i18n::Ts("No user token returned"))));
+		promise->set_exception(std::make_exception_ptr(HollyException(i18n::Ts("No user token returned"))));
 		delete promise;
 		return;
 	}
@@ -797,7 +797,7 @@ std::string Achievements::getGameHash()
 		// Reopen the disk locally to avoid threading issues (CHD)
 		try {
 			hashDisk = OpenDisc(settings.content.path);
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 			return {};
 		}
 		add150 = false;

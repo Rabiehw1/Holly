@@ -1,20 +1,20 @@
 /*
 	Copyright 2021 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #include "rawinput.h"
 #ifndef TARGET_UWP
@@ -317,7 +317,7 @@ static void createWindow()
 	if (!wndClass.hInstance)
 		return;
 	wndClass.lpfnWndProc = rawWindowProc;
-	wndClass.lpszClassName = "flycastRawInput";
+	wndClass.lpszClassName = "hollyRawInput";
 	if (RegisterClassA(&wndClass) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
 		return;
 
@@ -333,7 +333,7 @@ static void destroyWindow()
 
 	DestroyWindow(hWnd);
 	hWnd = nullptr;
-	UnregisterClassA("flycastRawInput", nullptr);
+	UnregisterClassA("hollyRawInput", nullptr);
 }
 
 #ifndef _MSC_VER

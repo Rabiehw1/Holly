@@ -145,7 +145,7 @@ if [ -z "$xcode_app" ]; then
             xcode_version="12.5"
             ;;
         *)
-            echo 'This macOS version is too old to build Flycast.' >&2
+            echo 'This macOS version is too old to build Holly.' >&2
             exit 1
             ;;
     esac
@@ -227,6 +227,6 @@ fi
 cmake -B build -DCMAKE_BUILD_TYPE=Release $option -DUSE_BREAKPAD=NO -DCMAKE_XCODE_GENERATE_SCHEME=YES -G "Xcode"
 
 nl=$'\n'
-/usr/bin/sed -i '' -E "s/launchStyle/customLLDBInitFile = \"\$(SRCROOT)\/shell\/apple\/\\${lldbinitfolder}\/LLDBInitFile\"\\${nl}launchStyle/g" build/flycast.xcodeproj/xcshareddata/xcschemes/flycast.xcscheme
-open build/flycast.xcodeproj
+/usr/bin/sed -i '' -E "s/launchStyle/customLLDBInitFile = \"\$(SRCROOT)\/shell\/apple\/\\${lldbinitfolder}\/LLDBInitFile\"\\${nl}launchStyle/g" build/holly.xcodeproj/xcshareddata/xcschemes/holly.xcscheme
+open build/holly.xcodeproj
 printf '\033[1;32m%s\033[0m\n' 'Once the project opens in Xcode, press Cmd+R to build and run.'

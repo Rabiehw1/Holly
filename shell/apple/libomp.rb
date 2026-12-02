@@ -52,7 +52,7 @@ class Libomp < Formula
     args = ["-DLIBOMP_INSTALL_ALIASES=OFF"]
     args << "-DOPENMP_ENABLE_LIBOMPTARGET=OFF" if OS.linux?
 
-    # Build universal binary     #Flycast
+    # Build universal binary     #Holly
     ENV.permit_arch_flags
     ENV.runtime_cpu_detection
     args << "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"

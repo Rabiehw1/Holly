@@ -43,7 +43,7 @@ public:
 			WARN_LOG(AUDIO, "PulseAudio: pa_threaded_mainloop_new failed");
 			return false;
 		}
-		context = pa_context_new(pa_threaded_mainloop_get_api(mainloop), "flycast");
+		context = pa_context_new(pa_threaded_mainloop_get_api(mainloop), "holly");
 		if (!context)
 		{
 			WARN_LOG(AUDIO, "PulseAudio: pa_context_new failed");

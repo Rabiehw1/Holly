@@ -23,10 +23,10 @@ jobs:
       matrix:
         config:
           - { name: i686-pc-windows-msvc, os: windows-2022, shell: cmd, arch: x86, cmakeArgs: -G Ninja, buildType: Release }
-          - { name: apple-darwin, os: macos-latest, shell: sh, cmakeArgs: -G Xcode -DUSE_DISCORD=ON -DMOLTENVK_DYLIB=$MOLTENVK_DYLIB, destDir: osx, buildType: RelWithDebInfo, packagePath: artifact/flycast-apple-darwin.zip }
+          - { name: apple-darwin, os: macos-latest, shell: sh, cmakeArgs: -G Xcode -DUSE_DISCORD=ON -DMOLTENVK_DYLIB=$MOLTENVK_DYLIB, destDir: osx, buildType: RelWithDebInfo, packagePath: artifact/holly-apple-darwin.zip }
           - { name: x86_64-pc-linux-gnu, os: ubuntu-22.04, shell: sh, cmakeArgs: -G Ninja -DUSE_DISCORD=ON -DUSE_LIBCDIO=ON, destDir: linux, buildType: RelWithDebInfo }
           - { name: x86_64-pc-windows-msvc, os: windows-2022, shell: cmd, arch: x64, cmakeArgs: -G Ninja -DUSE_DISCORD=ON, buildType: Release }
-          - { name: x86_64-w64-mingw32, os: windows-2022, shell: 'msys2 {0}', cmakeArgs: -G Ninja -DUSE_DISCORD=ON -DUSE_LIBCDIO=ON, destDir: win, buildType: RelWithDebInfo, packagePath: artifact/flycast-x86_64-w64-mingw32.zip }
+          - { name: x86_64-w64-mingw32, os: windows-2022, shell: 'msys2 {0}', cmakeArgs: -G Ninja -DUSE_DISCORD=ON -DUSE_LIBCDIO=ON, destDir: win, buildType: RelWithDebInfo, packagePath: artifact/holly-x86_64-w64-mingw32.zip }
           - { name: libretro-x86_64-pc-linux-gnu, os: ubuntu-22.04, shell: sh, cmakeArgs: -DLIBRETRO=ON -DUSE_LIBCDIO=ON -DCMAKE_POSITION_INDEPENDENT_CODE=TRUE -G Ninja, buildType: Release }
           - { name: libretro-x86_64-w64-mingw32, os: windows-2022, shell: 'msys2 {0}', cmakeArgs: -DLIBRETRO=ON -DUSE_LIBCDIO=ON -G Ninja, buildType: Release }
 
@@ -89,17 +89,17 @@ jobs:
       - name: Compile universal dependencies (macOS)
         run: |
           # Homebrew no longer installs a formula from a file path: the formulae go into a local tap.
-          brew tap-new --no-git local/flycast
-          tap_formula_dir="$(brew --repo local/flycast)/Formula"
-          for formula in ./shell/apple/libpng-flycast.rb; do
+          brew tap-new --no-git local/holly
+          tap_formula_dir="$(brew --repo local/holly)/Formula"
+          for formula in ./shell/apple/libpng-holly.rb; do
             libname=$(basename "$formula" .rb)
             cp "$formula" "$tap_formula_dir/"
             # A homebrew/core keg of the same name would block the tap's one.
             brew uninstall --ignore-dependencies --formula "$libname" 2>/dev/null || true
-            HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_DEVELOPER=1 brew install --build-from-source --formula "local/flycast/$libname" || \
-            HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_DEVELOPER=1 brew reinstall --build-from-source --formula "local/flycast/$libname"
+            HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_DEVELOPER=1 brew install --build-from-source --formula "local/holly/$libname" || \
+            HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_DEVELOPER=1 brew reinstall --build-from-source --formula "local/holly/$libname"
 
-            prefix=$(brew --prefix "local/flycast/$libname")
+            prefix=$(brew --prefix "local/holly/$libname")
             # Find and verify the static library
             libfile=$(find "$prefix/lib" -name "*.a" | head -n1)
             lipo -info "$libfile"
@@ -134,14 +134,14 @@ jobs:
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=${{ matrix.config.buildType }} -DCMAKE_INSTALL_PREFIX=artifact -DENABLE_CTEST=ON ${{ matrix.config.cmakeArgs }}
           cmake --build build --config ${{ matrix.config.buildType }}
-          ./build/flycast
+          ./build/holly
         if: matrix.config.name == 'x86_64-pc-linux-gnu'
 
       - name: Dump symbols
         run: |
           mkdir -p symbols
-          core/deps/breakpad/bin/dump_syms artifact/bin/flycast.exe > symbols/flycast.sym 2>/dev/null
-          strip artifact/bin/flycast.exe
+          core/deps/breakpad/bin/dump_syms artifact/bin/holly.exe > symbols/holly.sym 2>/dev/null
+          strip artifact/bin/holly.exe
         if: matrix.config.name == 'x86_64-w64-mingw32'
 
       - name: Build breakpad (linux)
@@ -155,31 +155,31 @@ jobs:
       - name: Dump symbols and make AppImage (linux)
         run: |
           mkdir -p symbols
-          dump_syms artifact/bin/flycast > symbols/flycast.sym 2>/dev/null
-          strip artifact/bin/flycast
+          dump_syms artifact/bin/holly > symbols/holly.sym 2>/dev/null
+          strip artifact/bin/holly
           shell/linux/make-appimage.sh . artifact/bin appimage
-          mv flycast-x86_64.AppImage artifact/bin
-          rm artifact/bin/flycast
+          mv holly-x86_64.AppImage artifact/bin
+          rm artifact/bin/holly
         if: matrix.config.name == 'x86_64-pc-linux-gnu'
 
       - name: Package app (macos)
         run: |
           cd artifact/bin
-          codesign --verify --deep --strict --all-architectures --verbose=4 Flycast.app
-          zip -rm flycast.app.zip Flycast.app
-          cp flycast.app.zip "../../${{ matrix.config.packagePath }}"
+          codesign --verify --deep --strict --all-architectures --verbose=4 Holly.app
+          zip -rm holly.app.zip Holly.app
+          cp holly.app.zip "../../${{ matrix.config.packagePath }}"
         if: matrix.config.name == 'apple-darwin'
 
       - name: Package app (windows)
         run: |
-          powershell Compress-Archive artifact/bin/flycast.exe artifact/bin/flycast.zip 
-          rm artifact/bin/flycast.exe
-          cp artifact/bin/flycast.zip "${{ matrix.config.packagePath }}"
+          powershell Compress-Archive artifact/bin/holly.exe artifact/bin/holly.zip 
+          rm artifact/bin/holly.exe
+          cp artifact/bin/holly.zip "${{ matrix.config.packagePath }}"
         if: matrix.config.name == 'x86_64-w64-mingw32'
 
       - uses: actions/upload-artifact@v7
         with:
-          name: flycast-${{ matrix.config.name }}
+          name: holly-${{ matrix.config.name }}
           archive: ${{ !matrix.config.packagePath }}
           path: |
             ${{ matrix.config.packagePath || 'artifact/bin' }}
@@ -202,7 +202,7 @@ jobs:
         with:
           url: https://sentry.io
           token: ${{ env.SENTRY_TOKEN }}
-          organization: flycast
+          organization: holly
           project: minidump
           version: 2.21.2
         if: ${{ env.SENTRY_TOKEN != '' }}

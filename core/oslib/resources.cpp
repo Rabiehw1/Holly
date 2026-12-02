@@ -1,26 +1,26 @@
 /*
 	Copyright 2024 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #include "resources.h"
 #include "archive/ZipArchive.h"
 #include <cstring>
 #include <cmrc/cmrc.hpp>
-CMRC_DECLARE(flycast);
+CMRC_DECLARE(holly);
 
 namespace resource
 {
@@ -28,7 +28,7 @@ namespace resource
 std::unique_ptr<u8[]> load(const std::string& path, size_t& size)
 {
 	try {
-		cmrc::embedded_filesystem fs = cmrc::flycast::get_filesystem();
+		cmrc::embedded_filesystem fs = cmrc::holly::get_filesystem();
 		std::string zipName = path + ".zip";
 		if (fs.exists(zipName))
 		{
@@ -68,7 +68,7 @@ std::vector<std::string> listDirectory(const std::string& path)
 {
 	std::vector<std::string> v;
 	try {
-		cmrc::embedded_filesystem fs = cmrc::flycast::get_filesystem();
+		cmrc::embedded_filesystem fs = cmrc::holly::get_filesystem();
 		for (auto entry : fs.iterate_directory(path))
 			v.push_back(entry.filename());
 	} catch (const std::system_error& e) {

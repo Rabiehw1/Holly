@@ -2,20 +2,20 @@
 	Copyright (c) 2018, Magnus Norddahl
 	Copyright 2021 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 // Based on Asmjit unwind info registration and stack walking code for Windows, Linux and macOS
 // https://gist.github.com/dpjudas/925d5c4ffef90bd8114be3b465069fff
@@ -435,7 +435,7 @@ void UnwindInfo::deregisterFrame(void *frame)
 #if HOST_CPU == CPU_ARM
 #include "rec-ARM/arm_unwind.h"
 
-bool flycastFindDynarecFDE(uintptr_t targetAddr, uintptr_t &fde)
+bool hollyFindDynarecFDE(uintptr_t targetAddr, uintptr_t &fde)
 {
 	return ArmUnwindInfo::findFDE(targetAddr, fde);
 }

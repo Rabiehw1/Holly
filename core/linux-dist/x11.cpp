@@ -122,7 +122,7 @@ static void destroy_empty_cursor()
 
 static void x11_capture_mouse()
 {
-	x11_window_set_text("Flycast - mouse capture");
+	x11_window_set_text("Holly - mouse capture");
 	capturing_mouse = true;
 	Cursor cursor = create_empty_cursor();
 	XDefineCursor(x11_disp, x11_win, cursor);
@@ -133,7 +133,7 @@ static void x11_capture_mouse()
 
 static void x11_uncapture_mouse()
 {
-	x11_window_set_text("Flycast");
+	x11_window_set_text("Holly");
 	capturing_mouse = false;
 	XUndefineCursor(x11_disp, x11_win);
 	XUngrabPointer(x11_disp, CurrentTime);
@@ -358,7 +358,7 @@ void x11_window_create()
 
 		XFlush(x11_disp);
 
-		x11_window_set_text("Flycast");
+		x11_window_set_text("Holly");
 	}
 	else
 	{

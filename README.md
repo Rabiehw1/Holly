@@ -1,4 +1,4 @@
-# Flycast
+# Holly
 
 [![Android CI](https://github.com/flyinghead/flycast/actions/workflows/android.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/android.yml)
 [![C/C++ CI](https://github.com/flyinghead/flycast/actions/workflows/c-cpp.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/c-cpp.yml)
@@ -6,11 +6,11 @@
 [![Windows UWP CI](https://github.com/flyinghead/flycast/actions/workflows/uwp.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/uwp.yml)
 [![BSD CI](https://github.com/flyinghead/flycast/actions/workflows/bsd.yml/badge.svg)](https://github.com/flyinghead/flycast/actions/workflows/bsd.yml)
 
-<img src="shell/linux/flycast.png" alt="flycast logo" width="150"/>
+<img src="shell/linux/holly.png" alt="holly logo" width="150"/>
 
-**Flycast** is a multi-platform Sega Dreamcast, Naomi, Naomi 2, and Atomiswave emulator derived from [**reicast**](https://github.com/skmp/reicast-emulator).
+**Holly** is a multi-platform Sega Dreamcast, Naomi, Naomi 2, and Atomiswave emulator derived from [**reicast**](https://github.com/skmp/reicast-emulator).
 
-Information about configuration and supported features can be found on [**TheArcadeStriker's flycast wiki**](https://github.com/TheArcadeStriker/flycast-wiki/wiki).
+Information about configuration and supported features can be found on [**TheArcadeStriker's holly wiki**](https://github.com/TheArcadeStriker/flycast-wiki/wiki).
 
 Join us on our [**Discord server**](https://discord.gg/X8YWP8w) for a chat.
 
@@ -28,19 +28,19 @@ Automated test results are available from the builds page as well.
 
 ### Android ![android](https://flyinghead.github.io/flycast-builds/android.jpg)
 
-&emsp;Install Flycast from [**Google Play**](https://play.google.com/store/apps/details?id=com.flycast.emulator).
+&emsp;Install Holly from [**Google Play**](https://play.google.com/store/apps/details?id=io.github.rabiehw1.holly).
 
 ### Flatpak (Linux ![ubuntu logo](https://flyinghead.github.io/flycast-builds/ubuntu.png))
 
 1. [Set up Flatpak](https://www.flatpak.org/setup/).
 
-2. Install Flycast from [Flathub](https://flathub.org/apps/details/org.flycast.Flycast):
+2. Install Holly from [Flathub](https://flathub.org/apps/details/io.github.rabiehw1.holly):
 
-&emsp;`flatpak install -y org.flycast.Flycast`
+&emsp;`flatpak install -y io.github.rabiehw1.holly`
 
-3. Run Flycast:
+3. Run Holly:
 
-&emsp;`flatpak run org.flycast.Flycast`
+&emsp;`flatpak run io.github.rabiehw1.holly`
 
 ### Homebrew (macOS ![apple logo](https://flyinghead.github.io/flycast-builds/apple.png))
 
@@ -54,9 +54,9 @@ Automated test results are available from the builds page as well.
 | Stable               | `brew install --cask flyinghead/flycast/flycast`        |
 | Nightly dev          | `brew install --cask flyinghead/flycast/flycast@dev`    |
 
-3. Run Flycast from your Application folder
+3. Run Holly from your Application folder
 
-&emsp;See the <a href="https://github.com/flyinghead/homebrew-flycast#readme">Flycast tap</a> for updating, uninstalling, and switching channels.
+&emsp;See the <a href="https://github.com/flyinghead/homebrew-flycast#readme">Holly tap</a> for updating, uninstalling, and switching channels.
 
 ### iOS
 
@@ -96,7 +96,7 @@ Automated test results are available from the builds page as well.
 
 ```
 $ git clone --recursive https://github.com/flyinghead/flycast.git
-$ cd flycast
+$ cd holly
 $ mkdir build && cd build
 $ cmake ..
 $ make

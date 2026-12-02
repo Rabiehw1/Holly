@@ -96,7 +96,7 @@ static void sdl_open_joystick(int index)
 		std::shared_ptr<SDLGamepad> gamepad = std::make_shared<SDLGamepad>(index < MAPLE_PORTS ? index : -1, index, pJoystick);
 #endif
 		SDLGamepad::AddSDLGamepad(gamepad);
-	} catch (const FlycastException& e) {
+	} catch (const HollyException& e) {
 	}
 }
 
@@ -119,7 +119,7 @@ static void setWindowTitleGame()
 		else
 			title = settings.content.title;
 	}
-	SDL_SetWindowTitle(window, ("Flycast - " + title).c_str());
+	SDL_SetWindowTitle(window, ("Holly - " + title).c_str());
 }
 
 static void captureMouse(bool capture)
@@ -142,7 +142,7 @@ static void captureMouse(bool capture)
 		{
 			if (config::UseRawInput)
 				SDL_ShowCursor(SDL_DISABLE);
-			SDL_SetWindowTitle(window, "Flycast - mouse capture");
+			SDL_SetWindowTitle(window, "Holly - mouse capture");
 			mouseCaptured = true;
 		}
 	}
@@ -153,7 +153,7 @@ static void emuEventCallback(Event event, void *)
 	switch (event)
 	{
 	case Event::Terminate:
-		SDL_SetWindowTitle(window, "Flycast");
+		SDL_SetWindowTitle(window, "Holly");
 		sdl_stopHaptic(0);
 		break;
 	case Event::Pause:
@@ -657,7 +657,7 @@ void sdlReceiveSlaveKeyboardEvent(u16 scancode, bool pressed)
 		if ((flags & SDL_WINDOW_INPUT_FOCUS) == 0)
 		{
 			SDL_SetWindowInputFocus(window);
-			// Doesn't raise the window on linux but shows a popup "Flycast is ready"
+			// Doesn't raise the window on linux but shows a popup "Holly is ready"
 			// Likely to be the same on other platforms for security reasons.
 			SDL_RaiseWindow(window);
 		}
@@ -838,7 +838,7 @@ bool sdl_recreate_window(u32 flags)
 	if (window != nullptr)
 		get_window_state();
 
-	// Check if the saved window position is on a valid display, preventing Flycast from opening on a screen no longer pluged in
+	// Check if the saved window position is on a valid display, preventing Holly from opening on a screen no longer pluged in
 	bool validPosition = false;
 	int numDisplays = SDL_GetNumVideoDisplays();
 	if (numDisplays > 0) {
@@ -854,7 +854,7 @@ bool sdl_recreate_window(u32 flags)
 			}
 		}
 
-		// If position is invalid, reset to primary display, avoiding Flycast from opening in a missing window and not being seen when windowed
+		// If position is invalid, reset to primary display, avoiding Holly from opening in a missing window and not being seen when windowed
 		if (!validPosition) {
 			NOTICE_LOG(COMMON, "Saved window position is not on any connected display, resetting to primary display");
 			windowPos.x = SDL_WINDOWPOS_UNDEFINED;
@@ -878,7 +878,7 @@ bool sdl_recreate_window(u32 flags)
 	flags |= SDL_WINDOW_FULLSCREEN;
 #endif
 
-	window = SDL_CreateWindow("Flycast", windowPos.x, windowPos.y,
+	window = SDL_CreateWindow("Holly", windowPos.x, windowPos.y,
 			windowPos.w * hdpiScaling, windowPos.h * hdpiScaling, flags);
 	if (window == nullptr)
 	{
@@ -988,7 +988,7 @@ static int suspendEventFilter(void *userdata, SDL_Event *event)
                 emu.stop();
                 if (config::AutoSaveState)
                     dc_savestate(config::SavestateSlot);
-            } catch (const FlycastException& e) { }
+            } catch (const HollyException& e) { }
         }
         return 0;
     }
@@ -1011,8 +1011,8 @@ void sdl_window_create()
 	sdlDeInit.initialized = true;
 	try {
 		initRenderApi();
-	} catch (const FlycastException& e) {
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, i18n::T("Flycast Error"), e.what(), nullptr);
+	} catch (const HollyException& e) {
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, i18n::T("Holly Error"), e.what(), nullptr);
 		throw;
 	}
 	// ImGui copy & paste

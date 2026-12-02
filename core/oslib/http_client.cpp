@@ -1,20 +1,20 @@
 /*
 	Copyright 2022 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "build.h"
 #include "http_client.h"
@@ -257,7 +257,7 @@ int post(const std::string& url, const char *payload, const char *contentType, s
 
 int post(const std::string& url, const std::vector<PostField>& fields)
 {
-	static const std::string boundary("----flycast-boundary-8304529454");
+	static const std::string boundary("----holly-boundary-8304529454");
 
 	std::string content;
 	for (const PostField& field : fields)

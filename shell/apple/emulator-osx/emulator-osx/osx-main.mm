@@ -65,11 +65,11 @@ void os_DoEvents() {
 #endif
 }
 
-static int emu_flycast_init();
+static int emu_holly_init();
 
-static void emu_flycast_term()
+static void emu_holly_term()
 {
-	flycast_term();
+	holly_term();
 	LogManager::Shutdown();
 }
 
@@ -78,9 +78,9 @@ extern "C" int SDL_main(int argc, char *argv[])
     char *home = getenv("HOME");
     if (home != NULL)
     {
-        std::string config_dir = std::string(home) + "/.flycast/";
+        std::string config_dir = std::string(home) + "/.holly/";
 		if (!file_exists(config_dir))
-			config_dir = std::string(home) + "/Library/Application Support/Flycast/";
+			config_dir = std::string(home) + "/Library/Application Support/Holly/";
 		
 		/* Different config folder for multiple instances */
 		if (getppid() == 1)
@@ -114,7 +114,7 @@ extern "C" int SDL_main(int argc, char *argv[])
     CFRelease(resourcesURL);
     CFRelease(mainBundle);
 
-	if (emu_flycast_init() != 0)
+	if (emu_holly_init() != 0)
 		return 1;
 	
 	int boardId = config::loadInt("naomi", "BoardId");
@@ -149,13 +149,13 @@ extern "C" int SDL_main(int argc, char *argv[])
 		ERROR_LOG(BOOT, "mainui_loop unknown exception");
 	}
 
-	emu_flycast_term();
+	emu_holly_term();
 	os_UninstallFaultHandler();
 
 	return 0;
 }
 
-static int emu_flycast_init()
+static int emu_holly_init()
 {
 	LogManager::Init();
 	i18n::init();
@@ -173,7 +173,7 @@ static int emu_flycast_init()
 		argv[paramCount++] = strdup(arg);
 	}
 	
-	int rc = flycast_init(paramCount, argv);
+	int rc = holly_init(paramCount, argv);
 	
 	for (unsigned long i = 0; i < paramCount; i++)
 		free(argv[i]);
@@ -211,7 +211,7 @@ void os_RunInstance(int argc, const char *argv[])
 			localArgs.push_back((char *)argv[i]);
 		localArgs.push_back(nullptr);
 		execv(selfPath, &localArgs[0]);
-		ERROR_LOG(BOOT, "Error %d launching Flycast instance %s", errno, selfPath);
+		ERROR_LOG(BOOT, "Error %d launching Holly instance %s", errno, selfPath);
 		die("execv failed");
 	}
 }

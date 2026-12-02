@@ -1,20 +1,20 @@
 /*
 	Copyright 2021 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "oslib.h"
 #include "stdclass.h"
@@ -351,7 +351,7 @@ void saveScreenshot(const std::string& name, const std::vector<u8>& data)
 		StorageFolder^ folder = KnownFolders::PicturesLibrary;	// or SavedPictures?
 		if (folder == nullptr) {
 			INFO_LOG(COMMON, "KnownFolders::PicturesLibrary is null");
-			throw FlycastException(i18n::Ts("Can't find Pictures library"));
+			throw HollyException(i18n::Ts("Can't find Pictures library"));
 		}
 		nowide::wstackstring wstr;
 		wchar_t *wname = wstr.convert(name.c_str());
@@ -372,7 +372,7 @@ void saveScreenshot(const std::string& name, const std::vector<u8>& data)
 	}
 	catch (COMException^ e) {
 		WARN_LOG(COMMON, "Save screenshot failed: %S", e->Message->Data());
-		throw FlycastException("");
+		throw HollyException("");
 	}
 }
 
@@ -409,11 +409,11 @@ void saveScreenshot(const std::string& name, const std::vector<u8>& data)
 	path += "/" + name;
 	FILE *f = nowide::fopen(path.c_str(), "wb");
 	if (f == nullptr)
-		throw FlycastException(path);
+		throw HollyException(path);
 	if (std::fwrite(&data[0], data.size(), 1, f) != 1) {
 		std::fclose(f);
 		nowide::remove(path.c_str());
-		throw FlycastException(path);
+		throw HollyException(path);
 	}
 	std::fclose(f);
 }
@@ -504,13 +504,13 @@ void os_UpdateInputState()
 #include "log/InMemoryListener.h"
 #include "wsi/context.h"
 
-#define FLYCAST_CRASH_LIST "flycast-crashes.txt"
+#define HOLLY_CRASH_LIST "holly-crashes.txt"
 
 void registerCrash(const char *directory, const char *path)
 {
 	char list[256];
 	// Register .dmp in crash list
-	snprintf(list, sizeof(list), "%s/%s", directory, FLYCAST_CRASH_LIST);
+	snprintf(list, sizeof(list), "%s/%s", directory, HOLLY_CRASH_LIST);
 	FILE *f = nowide::fopen(list, "at");
 	if (f != nullptr)
 	{
@@ -547,7 +547,7 @@ void registerCrash(const char *directory, const char *path)
 
 void uploadCrashes(const std::string& directory)
 {
-	FILE *f = nowide::fopen((directory + "/" FLYCAST_CRASH_LIST).c_str(), "rt");
+	FILE *f = nowide::fopen((directory + "/" HOLLY_CRASH_LIST).c_str(), "rt");
 	if (f == nullptr)
 		return;
 	http::init();
@@ -585,7 +585,7 @@ void uploadCrashes(const std::string& directory)
 				fields.emplace_back("upload_file_minidump", dmpfile, "application/octet-stream");
 				fields.emplace_back("sentry[release]", version);
 				if (file_exists(logfile))
-					fields.emplace_back("flycast_log", logfile, "text/plain");
+					fields.emplace_back("holly_log", logfile, "text/plain");
 				// TODO config, gpu/driver, ...
 				int rc = http::post(SENTRY_UPLOAD, fields);
 				if (rc >= 200 && rc < 300) {
@@ -609,7 +609,7 @@ void uploadCrashes(const std::string& directory)
 	http::term();
 	fclose(f);
 	if (!uploadFailure)
-		nowide::remove((directory + "/" FLYCAST_CRASH_LIST).c_str());
+		nowide::remove((directory + "/" HOLLY_CRASH_LIST).c_str());
 }
 
 #else

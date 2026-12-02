@@ -48,14 +48,14 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: flycast-switch-${{ matrix.config.name }}
+          name: holly-switch-${{ matrix.config.name }}
           path: |
             artifact/bin
             artifact/lib/libretro
 
       - name: Package app
-        run: zip -m artifact/bin/flycast.nro.zip artifact/bin/flycast.nro
-        if: hashFiles('artifact/bin/flycast.nro') != ''
+        run: zip -m artifact/bin/holly.nro.zip artifact/bin/holly.nro
+        if: hashFiles('artifact/bin/holly.nro') != ''
 
       - name: Setup Rclone
         uses: AnimMouse/setup-rclone@v1

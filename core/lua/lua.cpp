@@ -1,20 +1,20 @@
 /*
 	Copyright 2021 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #include "lua.h"
 
@@ -35,7 +35,7 @@
 
 namespace lua
 {
-const char *CallbackTable = "flycast_callbacks";
+const char *CallbackTable = "holly_callbacks";
 static lua_State *L;
 using namespace luabridge;
 
@@ -424,7 +424,7 @@ static int uiButton(lua_State *L)
 static void luaRegister(lua_State *L)
 {
 	getGlobalNamespace(L)
-		.beginNamespace ("flycast")
+		.beginNamespace ("holly")
 	  		.beginNamespace("emulator")
 				.addFunction("startGame", gui_start_game)	// FIXME threading!
 				.addFunction("stopGame", std::function<void()>([]() { gui_stop_game(""); }))
@@ -617,7 +617,7 @@ static std::string getLuaFile()
 	if( !config::LuaFileName.get().empty()){
 		initFile = get_readonly_config_path(config::LuaFileName.get());
 	} else {
-		initFile = get_readonly_config_path("flycast.lua");
+		initFile = get_readonly_config_path("holly.lua");
 	}
 
 	return initFile;

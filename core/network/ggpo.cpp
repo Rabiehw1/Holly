@@ -1,20 +1,20 @@
 /*
 	Copyright 2021 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #include "ggpo.h"
 #include "hw/maple/maple_cfg.h"
@@ -236,7 +236,7 @@ static bool on_event(GGPOEvent *info)
 		break;
 	case GGPO_EVENTCODE_DISCONNECTED_FROM_PEER:
 		INFO_LOG(NETWORK, "Disconnected from peer %d", info->u.disconnected.player);
-		throw FlycastException(Ts("Disconnected from peer"));
+		throw HollyException(Ts("Disconnected from peer"));
 		break;
 	case GGPO_EVENTCODE_TIMESYNC:
 		INFO_LOG(NETWORK, "Timesync: %d frames ahead", info->u.timesync.frames_ahead);
@@ -496,7 +496,7 @@ void startSession(int localPort, int localPlayerNum)
 	{
 		WARN_LOG(NETWORK, "GGPO start sync session failed: %d", result);
 		ggpoSession = nullptr;
-		throw FlycastException("GGPO start sync session failed");
+		throw HollyException("GGPO start sync session failed");
 	}
 	ggpo_idle(ggpoSession, 0);
 	ggpo::localPlayerNum = localPlayerNum;
@@ -559,7 +559,7 @@ void startSession(int localPort, int localPlayerNum)
 	{
 		WARN_LOG(NETWORK, "GGPO start session failed: %d", result);
 		ggpoSession = nullptr;
-		throw FlycastException("GGPO network initialization failed");
+		throw HollyException("GGPO network initialization failed");
 	}
 
 	// automatically disconnect clients after 3000 ms and start our count-down timer
@@ -575,7 +575,7 @@ void startSession(int localPort, int localPlayerNum)
 	{
 		WARN_LOG(NETWORK, "GGPO cannot add local player: %d", result);
 		stopSession();
-		throw FlycastException("GGPO cannot add local player");
+		throw HollyException("GGPO cannot add local player");
 	}
 	ggpo_set_frame_delay(ggpoSession, localPlayer, config::GGPODelay.get());
 
@@ -607,7 +607,7 @@ void startSession(int localPort, int localPlayerNum)
 		if (getaddrinfo(peerIp.c_str(), nullptr, &hints, &result) != 0 || result == nullptr)
 		{
 			stopSession();
-			throw FlycastException(strprintf(i18n::T("GGPO: unknown peer address %s"), peerIp.c_str()));
+			throw HollyException(strprintf(i18n::T("GGPO: unknown peer address %s"), peerIp.c_str()));
 		}
 		char address[INET_ADDRSTRLEN];
 		inet_ntop(AF_INET, &((sockaddr_in *)result->ai_addr)->sin_addr, address, sizeof(address));
@@ -623,7 +623,7 @@ void startSession(int localPort, int localPlayerNum)
 	{
 		WARN_LOG(NETWORK, "GGPO cannot add remote player: %d", result);
 		stopSession();
-		throw FlycastException("GGPO cannot add remote player");
+		throw HollyException("GGPO cannot add remote player");
 	}
 	DEBUG_LOG(NETWORK, "GGPO session started");
 #endif
@@ -659,7 +659,7 @@ void getInput(MapleInputState inputState[4])
 	if (error != GGPO_OK)
 	{
 		stopSession();
-		throw FlycastException("GGPO error");
+		throw HollyException("GGPO error");
 	}
 
 	for (int player = 0; player < MAX_PLAYERS; player++)
@@ -725,9 +725,9 @@ bool nextFrame()
 	{
 		stopSession();
 		if (error == GGPO_ERRORCODE_INPUT_SIZE_DIFF)
-			throw FlycastException("GGPO analog settings are different from peer");
+			throw HollyException("GGPO analog settings are different from peer");
 		else
-			throw FlycastException("GGPO error");
+			throw HollyException("GGPO error");
 	}
 
 	// may call save_game_state
@@ -780,7 +780,7 @@ bool nextFrame()
 		{
 			WARN_LOG(NETWORK, "ggpo_add_local_input failed %d", error);
 			stopSession();
-			throw FlycastException("GGPO error");
+			throw HollyException("GGPO error");
 		}
 		DEBUG_LOG(NETWORK, "ggpo_add_local_input prediction barrier reached");
 		std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -788,7 +788,7 @@ bool nextFrame()
 		if (error != GGPO_OK)
 		{
 			stopSession();
-			throw FlycastException("GGPO error");
+			throw HollyException("GGPO error");
 		}
 	} while (active());
 #ifdef SYNC_TEST
@@ -845,11 +845,11 @@ std::future<bool> startNetwork()
 					break;
 				GGPOErrorCode result = ggpo_idle(ggpoSession, 0);
 				if (result == GGPO_ERRORCODE_VERIFICATION_ERROR)
-					throw FlycastException("Peer verification failed");
+					throw HollyException("Peer verification failed");
 				else if (result != GGPO_OK)
 				{
 					WARN_LOG(NETWORK, "ggpo_idle failed %d", result);
-					throw FlycastException("GGPO error");
+					throw HollyException("GGPO error");
 				}
 			}
 			std::this_thread::sleep_for(std::chrono::milliseconds(20));

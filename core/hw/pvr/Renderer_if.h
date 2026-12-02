@@ -114,9 +114,9 @@ static inline void rend_updateFogTable() {
 		renderer->updateFogTable = true;
 }
 
-class RendererException : public FlycastException
+class RendererException : public HollyException
 {
 public:
-	RendererException(const std::string& reason) : FlycastException(reason) {}
-	RendererException(const char *reason) : FlycastException(reason) {}
+	RendererException(const std::string& reason) : HollyException(reason) {}
+	RendererException(const char *reason) : HollyException(reason) {}
 };

@@ -1,20 +1,20 @@
 /*
 	Copyright 2023 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #include "storage.h"
 #include "directory.h"
@@ -73,7 +73,7 @@ public:
 		if (path.empty())
 			return listRoots();
 
-		DIR *dir = flycast::opendir(path.c_str());
+		DIR *dir = holly::opendir(path.c_str());
 		if (dir == nullptr) {
 			WARN_LOG(COMMON, "Cannot read directory '%s' errno 0x%x", path.c_str(), errno);
 			throw StorageException(strprintf(i18n::T("Can't read directory %s"), path.c_str()));
@@ -81,7 +81,7 @@ public:
 		std::vector<FileInfo> entries;
 		while (true)
 		{
-			dirent *direntry = flycast::readdir(dir);
+			dirent *direntry = holly::readdir(dir);
 			if (direntry == nullptr)
 				break;
 
@@ -99,7 +99,7 @@ public:
 #ifndef TARGET_UWP
 			// Silently skip unreadable entries
 			// On UWP with broadFileSystemAccess, we should have read access to everything we can enumerate
-			if (flycast::access(entry.path.c_str(), R_OK) != 0)
+			if (holly::access(entry.path.c_str(), R_OK) != 0)
 				continue;
 #endif
 
@@ -111,7 +111,7 @@ public:
 			// Skip hidden files - but we already check this in readdir
 #elif defined(__HAIKU__)
 			struct stat st;
-			if (flycast::stat(entry.path.c_str(), &st) != 0)
+			if (holly::stat(entry.path.c_str(), &st) != 0)
 			{
 				WARN_LOG(COMMON, "Cannot stat file '%s' errno 0x%x", entry.path.c_str(), errno);
 				continue;
@@ -124,7 +124,7 @@ public:
 			else if (direntry->d_type == DT_UNKNOWN || direntry->d_type == DT_LNK)
 			{
 				struct stat st;
-				if (flycast::stat(entry.path.c_str(), &st) != 0)
+				if (holly::stat(entry.path.c_str(), &st) != 0)
 				{
 					WARN_LOG(COMMON, "Cannot stat file '%s' errno 0x%x", entry.path.c_str(), errno);
 					continue;
@@ -149,7 +149,7 @@ public:
 			entry.isDirectory = isDir;
 			entries.emplace_back(entry);
 		}
-		flycast::closedir(dir);
+		holly::closedir(dir);
 
 		return entries;
 	}
@@ -183,7 +183,7 @@ public:
 		if (parentPath.size() == 2 && std::isalpha(static_cast<u8>(parentPath[0])) && parentPath[1] == ':')
 			parentPath += '\\';
 #endif
-		if (flycast::access(parentPath.c_str(), R_OK) != 0)
+		if (holly::access(parentPath.c_str(), R_OK) != 0)
 			return "";
 		else
 			return parentPath;
@@ -204,10 +204,10 @@ public:
 			info.name = path.substr(slash + 1);
 		else
 			info.name = path;
-		info.isWritable = flycast::access(path.c_str(), W_OK) == 0;
+		info.isWritable = holly::access(path.c_str(), W_OK) == 0;
 #ifndef _WIN32
 		struct stat st;
-		if (flycast::stat(path.c_str(), &st) != 0) {
+		if (holly::stat(path.c_str(), &st) != 0) {
 			if (errno != ENOENT)
 				INFO_LOG(COMMON, "Cannot stat file '%s' errno %d", path.c_str(), errno);
 			throw StorageException(strprintf(i18n::T("Cannot stat %s"), path.c_str()));
@@ -272,7 +272,7 @@ public:
 	{
 #ifndef _WIN32
 		struct stat st;
-		return flycast::stat(path.c_str(), &st) == 0;
+		return holly::stat(path.c_str(), &st) == 0;
 #else // _WIN32
 		nowide::wstackstring wname;
 		if (wname.convert(path.c_str()))
@@ -317,7 +317,7 @@ private:
 
 #elif defined(__ANDROID__)
 		std::vector<FileInfo> roots;
-		const char *home = nowide::getenv("FLYCAST_HOME");
+		const char *home = nowide::getenv("HOLLY_HOME");
 		while (home != nullptr)
 		{
 			const char *pcolon = strchr(home, ':');
@@ -404,7 +404,7 @@ std::string AllStorage::getDefaultDirectory()
 {
 	std::string directory;
 #if defined(__ANDROID__)
-	const char *home = nowide::getenv("FLYCAST_HOME");
+	const char *home = nowide::getenv("HOLLY_HOME");
 	if (home != NULL)
 	{
 		const char *pcolon = strchr(home, ':');

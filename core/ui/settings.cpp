@@ -1,20 +1,20 @@
 /*
 	Copyright 2025 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "settings.h"
 #include "gui.h"
@@ -120,7 +120,7 @@ static void gui_settings_advanced()
 		if (ImGui::Checkbox(T("Log to File"), &logToFile))
 			config::saveBool("log", "LogToFile", logToFile);
         ImGui::SameLine();
-        ShowHelpMarker(T("Log debug information to flycast.log"));
+        ShowHelpMarker(T("Log debug information to holly.log"));
 #ifdef SENTRY_UPLOAD
         OptionCheckbox(T("Automatically Report Crashes"), config::UploadCrashLogs,
         		T("Automatically upload crash reports to sentry.io to help in troubleshooting. No personal information is included."));
@@ -132,7 +132,7 @@ static void gui_settings_advanced()
 	{
 		InputText(T("Lua Filename"), &config::LuaFileName.get(), ImGuiInputTextFlags_CharsNoBlank);
 		ImGui::SameLine();
-		ShowHelpMarker(T("Specify lua filename to use. Should be located in Flycast config folder. Defaults to flycast.lua when empty."));
+		ShowHelpMarker(T("Specify lua filename to use. Should be located in Holly config folder. Defaults to holly.lua when empty."));
 	}
 #endif
 }

@@ -1,18 +1,18 @@
 /*
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #ifndef __STDC_FORMAT_MACROS
 #define __STDC_FORMAT_MACROS 1
@@ -75,7 +75,7 @@ static void setupPath()
 
 	std::string data_path = fn + "data\\";
 	set_user_data_dir(data_path);
-	flycast::mkdir(data_path.c_str(), 0755);
+	holly::mkdir(data_path.c_str(), 0755);
 #else
 	using namespace Windows::Storage;
 	StorageFolder^ localFolder = Windows::Storage::ApplicationData::Current->LocalFolder;
@@ -86,7 +86,7 @@ static void setupPath()
 	set_user_config_dir(homePath);
 	homePath += "data\\";
 	set_user_data_dir(homePath);
-	flycast::mkdir(homePath.c_str(), 0755);
+	holly::mkdir(homePath.c_str(), 0755);
 	SetEnvironmentVariable(L"HOMEPATH", localFolder->Path->Data());
 	SetEnvironmentVariable(L"HOMEDRIVE", nullptr);
 #endif
@@ -324,7 +324,7 @@ int main(int argc, char* argv[])
 	GetTempPathW(MAX_PATH + 1, tempDir);
 
 	static google_breakpad::CustomInfoEntry custom_entries[] = {
-			google_breakpad::CustomInfoEntry(L"prod", L"Flycast"),
+			google_breakpad::CustomInfoEntry(L"prod", L"Holly"),
 			google_breakpad::CustomInfoEntry(L"ver", L"" GIT_VERSION),
 	};
 	google_breakpad::CustomClientInfo custom_info = { custom_entries, std::size(custom_entries) };
@@ -351,8 +351,8 @@ int main(int argc, char* argv[])
 	setupPath();
 	findKeyboardLayout();
 
-	if (flycast_init(argc, argv) != 0)
-		die("Flycast initialization failed");
+	if (holly_init(argc, argv) != 0)
+		die("Holly initialization failed");
 
 #ifdef USE_BREAKPAD
 	nowide::stackstring nws;
@@ -373,13 +373,13 @@ int main(int argc, char* argv[])
 	} catch (const std::exception& e) {
 		ERROR_LOG(BOOT, "mainui_loop error: %s", e.what());
 #ifndef TARGET_UWP
-		MessageBox(NULL, i18n::T("Flycast Error"), e.what(), MB_ICONSTOP | MB_OK);
+		MessageBox(NULL, i18n::T("Holly Error"), e.what(), MB_ICONSTOP | MB_OK);
 #endif
 	} catch (...) {
 		ERROR_LOG(BOOT, "mainui_loop unknown exception");
 	}
 
-	flycast_term();
+	holly_term();
 	os_UninstallFaultHandler();
 	WSACleanup();
 
@@ -449,7 +449,7 @@ void os_RunInstance(int argc, const char *argv[])
 	}
 	else
 	{
-		WARN_LOG(BOOT, "Cannot launch Flycast instance: error %d", GetLastError());
+		WARN_LOG(BOOT, "Cannot launch Holly instance: error %d", GetLastError());
 	}
 }
 
@@ -511,7 +511,7 @@ void os_VideoRoutingPublishFrameTexture(GLuint texID, GLuint texTarget, float w,
 		spoutSender = new SpoutSender();
 		int boardID = config::loadInt("naomi", "BoardId");
 		char buf[32] = { 0 };
-		vsnprintf(buf, sizeof(buf), (boardID == 0 ? "Flycast - Video Content" : "Flycast - Video Content - %d"), std::va_list(&boardID));
+		vsnprintf(buf, sizeof(buf), (boardID == 0 ? "Holly - Video Content" : "Holly - Video Content - %d"), std::va_list(&boardID));
 		spoutSender->SetSenderName(buf);
 	}	
 	spoutSender->SendTexture(texID, texTarget, w, h, true);
@@ -542,7 +542,7 @@ void os_VideoRoutingPublishFrameTexture(ID3D11Texture2D* pTexture)
 			pDevice->Release();
 			int boardID = config::loadInt("naomi", "BoardId");
 			char buf[32] = { 0 };
-			vsnprintf(buf, sizeof(buf), (boardID == 0 ? "Flycast - Video Content" : "Flycast - Video Content - %d"), std::va_list(&boardID));
+			vsnprintf(buf, sizeof(buf), (boardID == 0 ? "Holly - Video Content" : "Holly - Video Content - %d"), std::va_list(&boardID));
 			spoutDXSender->SetSenderName(buf);
 		}
 		else

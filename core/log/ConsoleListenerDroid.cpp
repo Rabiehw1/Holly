@@ -10,7 +10,7 @@
 #include "ConsoleListener.h"
 
 #ifndef LOG_TAG
-#define LOG_TAG   "flycast"
+#define LOG_TAG   "holly"
 #endif
 
 ConsoleListener::ConsoleListener()

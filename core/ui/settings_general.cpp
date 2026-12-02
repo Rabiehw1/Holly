@@ -1,20 +1,20 @@
 /*
 	Copyright 2025 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "settings.h"
 #include "gui.h"
@@ -352,7 +352,7 @@ void gui_settings_general()
         endFrame();
     }
     ImGui::SameLine();
-    ShowHelpMarker(T("The folder where Flycast saves configuration files and VMUs. BIOS files should be in a subfolder named \"data\""));
+    ShowHelpMarker(T("The folder where Holly saves configuration files and VMUs. BIOS files should be in a subfolder named \"data\""));
 #endif // !linux
     ImGui::Spacing();
 #else // TARGET_IPHONE
@@ -439,7 +439,7 @@ void gui_settings_general()
 					{
 						try {
 							futureLogin.get();
-						} catch (const FlycastException& e) {
+						} catch (const HollyException& e) {
 							gui_error(e.what());
 						}
 					}
@@ -491,7 +491,7 @@ void gui_settings_general()
     ImGui::Spacing();
     
     manageSinglePath(T("Box Art Folder"), T("Select the box art folder"), config::BoxartPath,
-    		T("Folder containing box art images (png/jpg). If empty, Flycast will use the default Home Folder/boxart for downloads and generated art"));
+    		T("Folder containing box art images (png/jpg). If empty, Holly will use the default Home Folder/boxart for downloads and generated art"));
     ImGui::Spacing();
 
     managePathList(T("Controller Mapping Folders"), T("Select a controller mapping folder"), config::MappingsPath.get(),
@@ -499,7 +499,7 @@ void gui_settings_general()
     ImGui::Spacing();
 
     managePathList(T("Cheat Folders"), T("Select a cheat folder"), config::CheatPath.get(),
-    		T("Folders containing cheat files (.cht/.txt) named with the game ID. Flycast will auto-load matching files if present"));
+    		T("Folders containing cheat files (.cht/.txt) named with the game ID. Holly will auto-load matching files if present"));
     ImGui::Spacing();
 #endif  // !ANDROID
 #endif  // !IPHONE
@@ -507,11 +507,11 @@ void gui_settings_general()
 
 static void applyDarkTheme()
 {
-	// Reset style first, then apply dark colors - exactly like original Flycast
+	// Reset style first, then apply dark colors - exactly like original Holly
 	ImGui::GetStyle() = ImGuiStyle{};
 	ImGui::StyleColorsDark();
 
-	// Apply original Flycast styling to match exactly how it was
+	// Apply original Holly styling to match exactly how it was
 	ImGuiStyle& style = ImGui::GetStyle();
 	style.TabRounding = 5.0f;
 	style.FrameRounding = 3.0f;

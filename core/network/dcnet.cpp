@@ -1,20 +1,20 @@
 /*
 	Copyright 2025 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "types.h"
 #include <asio.hpp>
@@ -67,7 +67,7 @@ public:
 		asio::error_code ec;
 		socket.connect(endpoint, ec);
 		if (ec)
-			throw FlycastException(ec.message());
+			throw HollyException(ec.message());
 		os_notify(i18n::T("Connected to DCNet with modem"), 5000, endpointName.c_str());
 		receive();
 	}
@@ -243,7 +243,7 @@ public:
 		asio::error_code ec;
 		socket.connect(endpoint, ec);
 		if (ec)
-			throw FlycastException(ec.message());
+			throw HollyException(ec.message());
 		os_notify(i18n::T("Connected to DCNet with Ethernet"), 5000, endpointName.c_str());
 		receive();
 		u8 prolog[] = { 'D', 'C', 'N', 'E', 'T', 1 };
@@ -761,9 +761,9 @@ void DCNetThread::connect(const asio::ip::address& address, const std::string& a
 		asio::error_code ec;
 		auto it = resolver.resolve(hostname, port, ec);
 		if (ec)
-			throw FlycastException(ec.message());
+			throw HollyException(ec.message());
 		if (it.empty())
-			throw FlycastException(i18n::Ts("Host not found"));
+			throw HollyException(i18n::Ts("Host not found"));
 		endpoint = *it.begin();
 	}
 	else
@@ -805,7 +805,7 @@ void DCNetThread::run()
 				});
 
 		io_context->run();
-	} catch (const FlycastException& e) {
+	} catch (const HollyException& e) {
 		ERROR_LOG(NETWORK, "DCNet connection error: %s", e.what());
 		os_notify(i18n::T("Can't connect to DCNet"), 8000, e.what());
 	} catch (const std::runtime_error& e) {

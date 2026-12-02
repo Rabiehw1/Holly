@@ -3,20 +3,20 @@
 
 	Copyright 2019 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "vulkan_context.h"
 #include "hw/pvr/Renderer_if.h"
@@ -39,7 +39,7 @@ bool VulkanContext::bufferDeviceAddressSupported = false;
 const VkApplicationInfo* VkGetApplicationInfo()
 {
 	// apiVersion is the maximum vulkan version supported by the app
-	static vk::ApplicationInfo applicationInfo("Flycast", 1, "Flycast", 1, VK_API_VERSION_1_1);
+	static vk::ApplicationInfo applicationInfo("Holly", 1, "Holly", 1, VK_API_VERSION_1_1);
 	return &(VkApplicationInfo&)applicationInfo;
 }
 
@@ -563,7 +563,7 @@ VulkanContext::VulkanContext(retro_hw_render_interface_vulkan *render_if)
 	: GraphicsContext(nullptr, nullptr)
 {
 	if (!init(render_if))
-		throw FlycastException("Vulkan initialization failed");
+		throw HollyException("Vulkan initialization failed");
 }
 
 VulkanContext::~VulkanContext() {

@@ -1,18 +1,18 @@
 /*
-    This file is part of Flycast.
+    This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "types.h"
 #include "cfg/option.h"
@@ -65,7 +65,7 @@ void retro_audio_init(void)
 
 	/* Worst case is 25 fps content with an audio sample rate
 	 * of 44.1 kHz -> 1764 stereo samples
-	 * But flycast can stop rendering for arbitrary lengths of
+	 * But holly can stop rendering for arbitrary lengths of
 	 * time, leading to multiple 'frames' worth of audio being
 	 * uploaded in retro_run(). We therefore require some leniency,
 	 * but must limit the total number of samples that can be

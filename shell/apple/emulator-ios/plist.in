@@ -33,7 +33,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Flycast uses the local network to find and communicate with AltServer.</string>
+	<string>Holly uses the local network to find and communicate with AltServer.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key><true/>
@@ -43,9 +43,9 @@
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
-	<string>FlycastStoryboard</string>
+	<string>HollyStoryboard</string>
 	<key>UIMainStoryboardFile~ipad</key>
-	<string>FlycastStoryboard</string>
+	<string>HollyStoryboard</string>
 	<key>UIPrerenderedIcon</key>
 	<true/>
 	<key>UIRequiredDeviceCapabilities</key>
@@ -69,9 +69,9 @@
 	<key>UIRequiresFullScreen</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Flycast requires microphone access to emulate the Dreamcast microphone</string>
+	<string>Holly requires microphone access to emulate the Dreamcast microphone</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Flycast can save screenshots to your Photo library.</string>
+	<string>Holly can save screenshots to your Photo library.</string>
 	<key>UISupportsDocumentBrowser</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -89,7 +89,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.flyinghead.flycast.disk-image</string>
+				<string>io.github.rabiehw1.holly.disk-image</string>
 			</array>
 		</dict>
 		<dict>
@@ -115,7 +115,7 @@
 			<key>UTTypeDescription</key>
 			<string>Disk image</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.flyinghead.flycast.disk-image</string>
+			<string>io.github.rabiehw1.holly.disk-image</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

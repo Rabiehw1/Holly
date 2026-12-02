@@ -32,20 +32,20 @@ jobs:
       - name: Package app
         run: |
           mkdir build\artifact
-          cd build\AppPackages\flycast\flycast_*_Test
+          cd build\AppPackages\holly\holly_*_Test
           mkdir tmp
-          ren *.msix flycast.msix
-          makeappx unpack /p .\flycast.msix /d tmp
+          ren *.msix holly.msix
+          makeappx unpack /p .\holly.msix /d tmp
           copy ..\..\..\Release\*.dll tmp
-          makeappx pack /d tmp /p ..\..\..\artifact\flycast.appx
+          makeappx pack /d tmp /p ..\..\..\artifact\holly.appx
 
       - name: Sign app
-        run: signtool sign /f shell\uwp\sign_cert.pfx /p '${{ secrets.SIGN_CERT_PWD }}' /v /fd SHA256 build\artifact\flycast.appx
+        run: signtool sign /f shell\uwp\sign_cert.pfx /p '${{ secrets.SIGN_CERT_PWD }}' /v /fd SHA256 build\artifact\holly.appx
         if: github.repository == 'flyinghead/flycast' && github.event_name == 'push'
 
       - uses: actions/upload-artifact@v7
         with:
-          name: flycast-uwp-${{ matrix.arch }}
+          name: holly-uwp-${{ matrix.arch }}
           path: build/artifact
 
       - name: Setup Rclone

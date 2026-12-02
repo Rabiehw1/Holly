@@ -153,9 +153,9 @@ void LogManager::UpdateConfig()
 		}
 		else {
 #if defined(__ANDROID__) || defined(__APPLE__) || defined(TARGET_UWP)
-			std::string logPath = get_writable_data_path("flycast.log");
+			std::string logPath = get_writable_data_path("holly.log");
 #else
-			std::string logPath = "flycast.log";
+			std::string logPath = "holly.log";
 #endif
 			FileLogListener *listener = new FileLogListener(logPath);
 			if (!listener->IsValid())

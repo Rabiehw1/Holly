@@ -1,20 +1,20 @@
 /*
 	Copyright 2024 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #include "types.h"
 #include "emulator.h"
@@ -24,7 +24,7 @@
 #include <cstring>
 #include <time.h>
 
-#define FLYCAST_APPID "1212789289851559946"
+#define HOLLY_APPID "1212789289851559946"
 
 class DiscordPresence
 {
@@ -50,7 +50,7 @@ private:
 	void initialize()
 	{
 		if (!initialized)
-			Discord_Initialize(FLYCAST_APPID, nullptr, 0, nullptr);
+			Discord_Initialize(HOLLY_APPID, nullptr, 0, nullptr);
 	    initialized = true;
 	}
 
@@ -73,12 +73,12 @@ private:
         	discordPresence.largeImageKey = imageUrl.c_str();
         	discordPresence.largeImageText = settings.content.title.c_str();
         	discordPresence.smallImageKey = "icon-512";
-        	discordPresence.smallImageText = "Flycast is a Dreamcast, Naomi and Atomiswave emulator";
+        	discordPresence.smallImageText = "Holly is a Dreamcast, Naomi and Atomiswave emulator";
         }
         else
         {
         	discordPresence.largeImageKey = "icon-512";
-        	discordPresence.largeImageText = "Flycast is a Dreamcast, Naomi and Atomiswave emulator";
+        	discordPresence.largeImageText = "Holly is a Dreamcast, Naomi and Atomiswave emulator";
         }
         if (settings.network.online)
         	discordPresence.details = "Online";

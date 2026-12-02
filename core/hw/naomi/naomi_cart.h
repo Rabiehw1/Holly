@@ -129,10 +129,10 @@ private:
 	u8 naomi_cart_ram[64_KB];
 };
 
-class NaomiCartException : public FlycastException
+class NaomiCartException : public HollyException
 {
 public:
-	NaomiCartException(const std::string& reason) : FlycastException(reason) {}
+	NaomiCartException(const std::string& reason) : HollyException(reason) {}
 };
 
 void naomi_cart_LoadRom(const std::string& path, const std::string& fileName, LoadProgress *progress);

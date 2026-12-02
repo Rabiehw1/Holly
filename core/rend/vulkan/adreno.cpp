@@ -1,20 +1,20 @@
 /*
 	Copyright 2024 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #include "build.h"
 #if defined(__ANDROID__) && !defined(LIBRETRO) && HOST_CPU == CPU_ARM64
@@ -151,19 +151,19 @@ void uploadCustomGpuDriver(const std::string& zipPath)
 {
 	hostfs::File *zipf = hostfs::storage().openFile(zipPath, "r");
 	if (zipf == nullptr)
-		throw FlycastException(i18n::Ts("Can't open zip file"));
+		throw HollyException(i18n::Ts("Can't open zip file"));
 	ZipArchive archive;
 	if (!archive.Open(zipf))
-		throw FlycastException(i18n::Ts("Invalid zip file"));
+		throw HollyException(i18n::Ts("Invalid zip file"));
 	std::string fullPath = getFilesPath() + DRIVER_PATH;
-	flycast::mkdir(fullPath.c_str(), 0755);
+	holly::mkdir(fullPath.c_str(), 0755);
 	// Clean driver directory
-	DIR *dir = flycast::opendir(fullPath.c_str());
+	DIR *dir = holly::opendir(fullPath.c_str());
 	if (dir != nullptr)
 	{
 		while (true)
 		{
-			dirent *direntry = flycast::readdir(dir);
+			dirent *direntry = holly::readdir(dir);
 			if (direntry == nullptr)
 				break;
 			std::string name = direntry->d_name;
@@ -182,7 +182,7 @@ void uploadCustomGpuDriver(const std::string& zipPath)
 		FILE *f = fopen((fullPath + afile->getName()).c_str(), "wb");
 		if (f == nullptr) {
 			delete afile;
-			throw FlycastException(i18n::Ts("Can't save files"));
+			throw HollyException(i18n::Ts("Can't save files"));
 		}
 		u8 buf[8_KB];
 		while (true)
@@ -192,7 +192,7 @@ void uploadCustomGpuDriver(const std::string& zipPath)
 			{
 				fclose(f);
 				delete afile;
-				throw FlycastException(i18n::Ts("Can't read zip"));
+				throw HollyException(i18n::Ts("Can't read zip"));
 			}
 			if (len == 0)
 				break;
@@ -200,7 +200,7 @@ void uploadCustomGpuDriver(const std::string& zipPath)
 			{
 				fclose(f);
 				delete afile;
-				throw FlycastException(i18n::Ts("Can't save files"));
+				throw HollyException(i18n::Ts("Can't save files"));
 			}
 		}
 		fclose(f);

@@ -1,20 +1,20 @@
 /*
 	Copyright 2024 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-	Flycast is free software: you can redistribute it and/or modify
+	Holly is free software: you can redistribute it and/or modify
 	it under the terms of the GNU General Public License as published by
 	the Free Software Foundation, either version 2 of the License, or
 	(at your option) any later version.
 
-	Flycast is distributed in the hope that it will be useful,
+	Holly is distributed in the hope that it will be useful,
 	but WITHOUT ANY WARRANTY; without even the implied warranty of
 	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 	GNU General Public License for more details.
 
 	You should have received a copy of the GNU General Public License
-	along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+	along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include "dreampicoport.h"
@@ -537,7 +537,7 @@ private:
 
 		std::ostringstream s;
 		s.imbue(std::locale::classic());
-		s << "X "; // 'X' prefix triggers flycast command parser
+		s << "X "; // 'X' prefix triggers holly command parser
 		s.fill('0');
 		s << std::hex << std::uppercase
 			<< std::setw(2) << (u32)msg.command
@@ -665,7 +665,7 @@ class SerialDreamPicoPortComms : public DreamPicoPortComms
 	//! Number of devices using the above serial
 	static std::atomic<std::uint32_t> connected_dev_count;
 
-	//! The bus ID dictated by flycast
+	//! The bus ID dictated by holly
 	int software_bus = -1;
 	//! The bus index of the hardware connection which will differ from the software bus
 	int hardware_bus = -1;
@@ -880,7 +880,7 @@ public:
 		// This will update the displayed port letter on the screen
 		std::ostringstream s;
 		s.imbue(std::locale::classic());
-		s << "XP "; // XP is flycast "set port" command
+		s << "XP "; // XP is holly "set port" command
 		s << hardware_bus << " " << software_bus << "\n";
 		serial->sendCmd(s.str(), timeout_ms);
 	}
@@ -900,7 +900,7 @@ class ApiDreamPicoPortComms : public DreamPicoPortComms
 
 	//! This is set when the device supports this new API
 	std::shared_ptr<dpp_api::DppDevice> dpp_api_device;
-	//! The bus ID dictated by flycast
+	//! The bus ID dictated by holly
 	int software_bus = -1;
 	//! The bus index of the hardware connection which will differ from the software bus
 	int hardware_bus = -1;
@@ -1061,7 +1061,7 @@ class DreamPicoPort : public DreamLink
 	std::unique_ptr<class DreamPicoPortComms> dpp_comms;
 	//! Current timeout in milliseconds
 	std::chrono::milliseconds timeout_ms;
-	//! The bus ID dictated by flycast
+	//! The bus ID dictated by holly
 	int software_bus = -1;
     //! The queried interface version
     double interface_version = 0.0;
@@ -1198,9 +1198,9 @@ public:
 		sendPort();
 	}
 
-	//! Transform flycast port index into DreamPicoPort port index
+	//! Transform holly port index into DreamPicoPort port index
 	static int fcPortToDppPort(int forPort) {
-		// Flycast uses port index 5 for main peripheral and 0 is the first sub-peripheral slot
+		// Holly uses port index 5 for main peripheral and 0 is the first sub-peripheral slot
 		// DreamPicoPort uses port index 0 for main peripheral and 1 is the first sub-peripheral slot
 		if (forPort >= 5) {
 			return 0;

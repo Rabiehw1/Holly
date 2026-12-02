@@ -8,7 +8,7 @@
 .core-defs:
   variables:
     GIT_SUBMODULE_STRATEGY: recursive
-    CORENAME: flycast
+    CORENAME: holly
     CORE_ARGS: -DLIBRETRO=ON -DUSE_LIBCDIO=ON
 
 .core-defs-linux:
@@ -201,7 +201,7 @@ libretro-build-libnx-aarch64:
       curl -sSL "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VER}/cmake-${CMAKE_VER}-linux-x86_64.tar.gz" | tar -xz -C /tmp
       export PATH="/tmp/cmake-${CMAKE_VER}-linux-x86_64/bin:$PATH"
   # The template's script, with one word changed. It builds --target
-  # ${CORENAME}_libretro, and on Switch that target is flycast's own objects
+  # ${CORENAME}_libretro, and on Switch that target is holly's own objects
   # and nothing else. `combined` is the target CMakeLists.txt defines for
   # exactly this case: it folds in xxhash, chdr, zip, elf and the resources,
   # which is what RetroArch links against afterwards.

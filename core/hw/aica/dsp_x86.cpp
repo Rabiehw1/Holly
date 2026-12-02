@@ -1,20 +1,20 @@
 /*
 	Copyright 2021 flyinghead
 
-	This file is part of flycast.
+	This file is part of holly.
 
-    flycast is free software: you can redistribute it and/or modify
+    holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    flycast is distributed in the hope that it will be useful,
+    holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include "build.h"
@@ -373,7 +373,7 @@ void recompile()
 		assembler.Compile(&state);
 	} catch (const Xbyak::Error& e) {
 		ERROR_LOG(AICA_ARM, "Xbyak error: %s", e.what());
-		throw FlycastException(strprintf("DSP recompilation error: %s", e.what()));
+		throw HollyException(strprintf("DSP recompilation error: %s", e.what()));
 	}
 }
 

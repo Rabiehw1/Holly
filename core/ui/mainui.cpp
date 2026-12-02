@@ -1,20 +1,20 @@
 /*
 	Copyright 2020 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 #include "mainui.h"
@@ -46,7 +46,7 @@ bool mainui_rend_frame()
 	{
 		try {
 			gui_display_ui();
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 			// Assume this is a graphics API issue
 			forceReinit = true;
 			return false;
@@ -64,13 +64,13 @@ bool mainui_rend_frame()
 				gui_display_profiler();
 		} catch (const RendererException& e) {
 			gui_error(i18n::Ts("Renderer error:") + "\n" + e.what() + "\n\n"
-					+ i18n::Ts("The game has been paused but it is recommended to restart Flycast"));
+					+ i18n::Ts("The game has been paused but it is recommended to restart Holly"));
 			rend_term_renderer();
 			if (!rend_init_renderer())
 				ERROR_LOG(RENDERER, "Renderer re-initialization failed");
 			gui_open_settings();
 			return false;
-		} catch (const FlycastException& e) {
+		} catch (const HollyException& e) {
 			gui_stop_game(e.what());
 			return false;
 		}
@@ -95,7 +95,7 @@ void mainui_term()
 
 void mainui_loop(bool forceStart)
 {
-	ThreadName _("Flycast-rend");
+	ThreadName _("Holly-rend");
 	if (forceStart)
 		mainui_enabled = true;
 	mainui_init();
@@ -109,7 +109,7 @@ void mainui_loop(bool forceStart)
 		{
 			try {
 				imguiDriver->present();
-			} catch (const FlycastException& e) {
+			} catch (const HollyException& e) {
 				forceReinit = true;
 			}
 		}
@@ -125,7 +125,7 @@ void mainui_loop(bool forceStart)
 			{
 				try {
 					switchRenderApi();
-				} catch (const FlycastException& e) {
+				} catch (const HollyException& e) {
 					ERROR_LOG(RENDERER, "switchRenderApi failed: %s", e.what());
 					if (prevApi == newApi)
 						// fatal
@@ -134,7 +134,7 @@ void mainui_loop(bool forceStart)
 					config::RendererType = currentRenderer;
 					try {
 						switchRenderApi();
-					} catch (const FlycastException& e) {
+					} catch (const HollyException& e) {
 						ERROR_LOG(RENDERER, "Falling back to previous renderer also failed: %s", e.what());
 						// fatal
 						throw;

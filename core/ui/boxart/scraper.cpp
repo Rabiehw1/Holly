@@ -1,20 +1,20 @@
 /*
 	Copyright 2022 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "scraper.h"
 #include "oslib/http_client.h"
@@ -143,7 +143,7 @@ void OfflineScraper::scrape(GameBoxart& item)
 		} catch (const std::runtime_error& e) {
 			WARN_LOG(COMMON, "Can't open disk %s: %s", item.gamePath.c_str(), e.what());
 		} catch (const std::exception& e) {
-			// For some reason, this doesn't catch FlycastException on macOS/clang, so we need the
+			// For some reason, this doesn't catch HollyException on macOS/clang, so we need the
 			// previous catch block
 			WARN_LOG(COMMON, "Can't open disk %s: %s", item.gamePath.c_str(), e.what());
 		}

@@ -1,20 +1,20 @@
 /*
 	Copyright 2021 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-    Flycast is free software: you can redistribute it and/or modify
+    Holly is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation, either version 2 of the License, or
     (at your option) any later version.
 
-    Flycast is distributed in the hope that it will be useful,
+    Holly is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+    along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #ifdef LIBRETRO
 #include "dx11context_lr.h"
@@ -30,7 +30,7 @@ DX11Context::DX11Context(ID3D11Device *device, ID3D11DeviceContext *deviceContex
 	: GraphicsContext(nullptr, nullptr)
 {
 	if (!init(device, deviceContext, D3DCompile, featureLevel))
-		throw FlycastException("DX11 initialization failed");
+		throw HollyException("DX11 initialization failed");
 }
 
 DX11Context::~DX11Context() {

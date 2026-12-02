@@ -1,20 +1,20 @@
 /*
 	Copyright 2022 flyinghead
 
-	This file is part of Flycast.
+	This file is part of Holly.
 
-	Flycast is free software: you can redistribute it and/or modify
+	Holly is free software: you can redistribute it and/or modify
 	it under the terms of the GNU General Public License as published by
 	the Free Software Foundation, either version 2 of the License, or
 	(at your option) any later version.
 
-	Flycast is distributed in the hope that it will be useful,
+	Holly is distributed in the hope that it will be useful,
 	but WITHOUT ANY WARRANTY; without even the implied warranty of
 	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 	GNU General Public License for more details.
 
 	You should have received a copy of the GNU General Public License
-	along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+	along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
 #import <Foundation/Foundation.h>
 #include "oslib/http_client.h"
@@ -120,7 +120,7 @@ int post(const std::string& url, const std::vector<PostField>& fields)
 	[request setCachePolicy:NSURLRequestReloadIgnoringLocalCacheData];
 	[request setHTTPShouldHandleCookies:NO];
 
-	NSString *boundary = @"----flycast-boundary-7192397596";
+	NSString *boundary = @"----holly-boundary-7192397596";
 	NSString *contentType = [NSString stringWithFormat:@"multipart/form-data; boundary=%@", boundary];
 	[request setValue:contentType forHTTPHeaderField: @"Content-Type"];
 	[request setValue:userAgent forHTTPHeaderField:@"User-Agent"];
