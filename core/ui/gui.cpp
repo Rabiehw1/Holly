@@ -16,6 +16,7 @@
     You should have received a copy of the GNU General Public License
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
+#include "log/Session.h"
 #include "gui.h"
 #include "rend/osd.h"
 #include "cfg/cfg.h"
@@ -481,7 +482,13 @@ void gui_stop_game(const std::string& message)
 	else
 	{
 		if (!message.empty())
+		{
 			ERROR_LOG(COMMON, "Holly has stopped: %s", message.c_str());
+#ifndef LIBRETRO
+			// Arcadia shows this in its "last session" line.
+			session::fail("failed", message);
+#endif
+		}
 		// Exit emulator
 		dc_exit();
 	}
