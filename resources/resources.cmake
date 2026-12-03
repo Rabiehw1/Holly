@@ -33,8 +33,8 @@ cmrc_add_resources(holly-resources
 
 if(NOT LIBRETRO)
     cmrc_add_resources(holly-resources
-            fonts/Roboto-Medium.ttf.zip
-            fonts/Roboto-Bold.ttf.zip
+            fonts/Inter-Medium.ttf.zip
+            fonts/Inter-SemiBold.ttf.zip
             fonts/fa-solid-900.ttf.zip)
     if(ANDROID OR IOS)
         cmrc_add_resources(holly-resources

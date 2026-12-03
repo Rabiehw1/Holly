@@ -17,6 +17,7 @@
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "holly_style.h"
 #include "game_scanner.h"
 #include "gui_util.h"
 #include "imgui.h"
@@ -27,6 +28,8 @@ using namespace i18n;
 void gui_display_settings();
 void gui_settings_general();
 void applyCurrentTheme();
+void gui_applyStyle();
+void gui_settings_select(int section);
 void addContentPath(bool start);
 void gui_settings_controls(std::array<bool, 4>& mapleDevicesChanges, std::array<std::array<bool, 2>, 4>& expDevicesChanges);
 void gui_settings_video();
@@ -43,11 +46,7 @@ extern int insetLeft, insetRight, insetTop, insetBottom;
 
 inline static void header(const char *title)
 {
-	ImguiStyleVar _(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.f, 0.5f)); // Left
-	ImguiStyleVar _1(ImGuiStyleVar_DisabledAlpha, 1.0f);
-	ImGui::BeginDisabled();
-	ImGui::ButtonEx(title, ImVec2(-1, 0));
-	ImGui::EndDisabled();
+	hollyui::sectionTitle(title);
 }
 
 // ImGui InputText char filter for valid DNS names and IPv4/IPv6 addresses

@@ -39,10 +39,11 @@ void gui_settings_audio()
     		|| (config::AudioBackend.get() != "auto" && config::AudioBackend.get() != "android"))
     {
 		int latency = (int)roundf(config::AudioBufferSize * 1000.f / 44100.f);
-		ImGui::SliderInt(T("Latency"), &latency, 12, 512, "%d ms");
+		{
+			hollyui::RowScope row(T("Latency"), T("Sets the maximum audio latency. Not supported by all audio drivers."));
+			ImGui::SliderInt("##Latency", &latency, 12, 512, "%d ms");
+		}
 		config::AudioBufferSize = (int)roundf(latency * 44100.f / 1000.f);
-		ImGui::SameLine();
-		ShowHelpMarker(T("Sets the maximum audio latency. Not supported by all audio drivers."));
     }
 
 	AudioBackend *backend = nullptr;
@@ -55,7 +56,9 @@ void gui_settings_audio()
 	}
 
 	AudioBackend *current_backend = backend;
-	if (ImGui::BeginCombo(T("Audio Driver"), backend_name.c_str(), ImGuiComboFlags_None))
+	{
+	hollyui::RowScope driverRow(T("Audio Driver"), T("The audio driver to use"));
+	if (ImGui::BeginCombo("##AudioDriver", backend_name.c_str(), ImGuiComboFlags_None))
 	{
 		bool is_selected = (config::AudioBackend.get() == "auto");
 		if (ImGui::Selectable(T("auto - Automatic driver selection"), &is_selected))
@@ -76,8 +79,7 @@ void gui_settings_audio()
 		}
 		ImGui::EndCombo();
 	}
-	ImGui::SameLine();
-	ShowHelpMarker(T("The audio driver to use"));
+	}
 
 	if (current_backend != nullptr)
 	{

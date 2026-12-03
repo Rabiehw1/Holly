@@ -256,20 +256,24 @@ void gui_loadFonts()
 	
 	// Regular font
 	ImGuiStyle& style = ImGui::GetStyle();
-	const float fontSize = uiScaled(17.f);
+	const float fontSize = uiScaled(16.f);
 	
 	size_t dataSize;
-	std::unique_ptr<u8[]> data = resource::load("fonts/Roboto-Medium.ttf", dataSize);
+	std::unique_ptr<u8[]> data = resource::load("fonts/Inter-Medium.ttf", dataSize);
 	verify(data != nullptr);
-	ImFont *regularFont = io.Fonts->AddFontFromMemoryTTF(data.release(), (int)dataSize, fontSize, nullptr, nullptr);
+	// Inter has a few glyphs in the private use area that would hide Font Awesome icons
+	static const ImWchar interExclude[] = { 0xE000, 0xF8FF, 0 };
+	ImFontConfig interConfig;
+	interConfig.GlyphExcludeRanges = interExclude;
+	ImFont *regularFont = io.Fonts->AddFontFromMemoryTTF(data.release(), (int)dataSize, fontSize, &interConfig, nullptr);
 	ImFontConfig fontConfig;
 	fontConfig.MergeMode = true;
 	fontConfig.DstFont = regularFont;
 	
 	// Bold font
-	data = resource::load("fonts/Roboto-Bold.ttf", dataSize);
+	data = resource::load("fonts/Inter-SemiBold.ttf", dataSize);
 	verify(data != nullptr);
-	boldFont = io.Fonts->AddFontFromMemoryTTF(data.release(), (int)dataSize, fontSize, nullptr, nullptr);
+	boldFont = io.Fonts->AddFontFromMemoryTTF(data.release(), (int)dataSize, fontSize, &interConfig, nullptr);
 	ImFontConfig boldFontConfig;
 	boldFontConfig.MergeMode = true;
 	boldFontConfig.DstFont = boldFont;

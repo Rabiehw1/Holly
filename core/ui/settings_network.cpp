@@ -239,13 +239,14 @@ void gui_settings_network()
 		OptionCheckbox(T("Use DCNet"), config::UseDCNet, T("Use the DCNet cloud service for Dreamcast Internet access."));
 
 		std::string& ispUsername = config::ISPUsername;
-		InputText(T("ISP User Name"), &ispUsername, ImGuiInputTextFlags_CharsNoBlank | ImGuiInputTextFlags_CallbackCharFilter,
+		{
+		hollyui::RowScope row(T("ISP User Name"), T("The ISP user name stored in the console Flash RAM. Used by some online games as the player name. Leave blank to keep the current Flash RAM value."));
+		InputText("##ISPUserName", &ispUsername, ImGuiInputTextFlags_CharsNoBlank | ImGuiInputTextFlags_CallbackCharFilter,
 				[](ImGuiInputTextCallbackData *data) { return static_cast<int>(data->EventChar <= ' ' || data->EventChar > '~'); });
 		// CallbackCharFilter isn't called on switch
 		auto it = std::remove_if(ispUsername.begin(), ispUsername.end(), [](char c) { return c <= ' ' || c > '~'; });
 		ispUsername.erase(it, ispUsername.end());
-		ImGui::SameLine();
-		ShowHelpMarker(T("The ISP user name stored in the console Flash RAM. Used by some online games as the player name. Leave blank to keep the current Flash RAM value."));
+		}
 #if !defined(NDEBUG) || defined(DEBUGFAST)
 		{
 			DisabledScope scope(config::UseDCNet);

@@ -16,6 +16,7 @@
     You should have received a copy of the GNU General Public License
     along with reicast.  If not, see <https://www.gnu.org/licenses/>.
  */
+#include "holly_style.h"
 #include "gui_util.h"
 #include <string>
 #include <vector>
@@ -240,20 +241,17 @@ void ShowHelpMarker(const char* desc)
 template<bool PerGameOption>
 bool OptionCheckbox(const char *name, config::Option<bool, PerGameOption>& option, const char *help)
 {
+	const float h = uiScaled(26.f);
+	hollyui::Row row = hollyui::beginRow(name, help, uiScaled(46.f), h);
 	bool pressed;
 	{
 		DisabledScope scope(option.isReadOnly());
-
 		bool b = option;
-		pressed = ImGui::Checkbox(name, &b);
+		pressed = hollyui::toggleSwitch(name, &b);
 		if (pressed)
 			option.set(b);
 	}
-	if (help != nullptr)
-	{
-		ImGui::SameLine();
-		ShowHelpMarker(help);
-	}
+	hollyui::endRow(row);
 	return pressed;
 }
 template bool OptionCheckbox(const char *name, config::Option<bool, true>& option, const char *help);
@@ -262,20 +260,18 @@ template bool OptionCheckbox(const char *name, config::Option<bool, false>& opti
 template<bool PerGameOption>
 bool OptionSlider(const char *name, config::Option<int, PerGameOption>& option, int min, int max, const char *help, const char *format)
 {
+	const float w = hollyui::rowControlWidth();
+	hollyui::Row row = hollyui::beginRow(name, help, w, ImGui::GetFrameHeight());
 	bool valueChanged;
 	{
 		DisabledScope scope(option.isReadOnly());
-
 		int v = option;
-		valueChanged = ImGui::SliderInt(name, &v, min, max, format);
+		ImGui::SetNextItemWidth(w);
+		valueChanged = ImGui::SliderInt((std::string("##") + name).c_str(), &v, min, max, format);
 		if (valueChanged)
 			option.set(v);
 	}
-	if (help != nullptr)
-	{
-		ImGui::SameLine();
-		ShowHelpMarker(help);
-	}
+	hollyui::endRow(row);
 	return valueChanged;
 }
 template bool OptionSlider(const char *name, config::Option<int, true>& option, int min, int max, const char *help, const char *format);
@@ -285,10 +281,12 @@ bool OptionArrowButtons(const char *name, config::Option<int>& option, int min, 
 {
 	const float innerSpacing = ImGui::GetStyle().ItemInnerSpacing.x;
 	const std::string id = "##" + std::string(name);
+	const float controlW = hollyui::rowControlWidth();
+	hollyui::Row row = hollyui::beginRow(name, help, controlW, ImGui::GetFrameHeight());
 	{
 		ImguiStyleVar _(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.f, 0.5f)); // Left
 		ImguiStyleColor _1(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_FrameBg]);
-		const float width = ImGui::CalcItemWidth() - innerSpacing * 2.0f - ImGui::GetFrameHeight() * 2.0f;
+		const float width = controlW - innerSpacing * 2.0f - ImGui::GetFrameHeight() * 2.0f;
 		ImguiStyleVar _2(ImGuiStyleVar_DisabledAlpha, 1.0f);
 		ImGui::BeginDisabled();
 		std::string value = strprintf(format, (int)option);
@@ -297,7 +295,7 @@ bool OptionArrowButtons(const char *name, config::Option<int>& option, int min, 
 	}
 
 	ImGui::SameLine(0.0f, innerSpacing);
-	ImGui::PushButtonRepeat(true);
+	ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
 	bool valueChanged = false;
 	{
 		DisabledScope scope(option.isReadOnly());
@@ -306,14 +304,8 @@ bool OptionArrowButtons(const char *name, config::Option<int>& option, int min, 
 		ImGui::SameLine(0.0f, innerSpacing);
 		if (ImGui::ArrowButton((id + "right").c_str(), ImGuiDir_Right)) { option.set(std::min(max, option + 1)); valueChanged = true; }
 	}
-	ImGui::PopButtonRepeat();
-	ImGui::SameLine(0.0f, innerSpacing);
-	ImGui::Text("%s", name);
-	if (help != nullptr)
-	{
-		ImGui::SameLine();
-		ShowHelpMarker(help);
-	}
+	ImGui::PopItemFlag();
+	hollyui::endRow(row);
 	return valueChanged;
 }
 
@@ -343,11 +335,14 @@ template<bool PerGameOption>
 void OptionComboBox(const char *name, config::Option<int, PerGameOption>& option, const char *values[], int count,
 			const char *help)
 {
+	const float w = hollyui::rowControlWidth();
+	hollyui::Row row = hollyui::beginRow(name, help, w, ImGui::GetFrameHeight());
 	{
 		DisabledScope scope(option.isReadOnly());
 
 		const char *value = option >= 0 && option < count ? values[option] : "?";
-		if (ImGui::BeginCombo(name, value, ImGuiComboFlags_None))
+		ImGui::SetNextItemWidth(w);
+		if (ImGui::BeginCombo((std::string("##") + name).c_str(), value, ImGuiComboFlags_None))
 		{
 			for (int i = 0; i < count; i++)
 			{
@@ -360,11 +355,7 @@ void OptionComboBox(const char *name, config::Option<int, PerGameOption>& option
 			ImGui::EndCombo();
 		}
 	}
-	if (help != nullptr)
-	{
-		ImGui::SameLine();
-		ShowHelpMarker(help);
-	}
+	hollyui::endRow(row);
 }
 
 // Explicit template instantiations

@@ -169,7 +169,12 @@ void gui_settings_video()
         	resLabels[i] += " (" + scalingsText[i] + ")";
         }
 
-        ImGui::PushItemWidth(ImGui::CalcItemWidth() - innerSpacing * 2.0f - ImGui::GetFrameHeight() * 2.0f);
+        {
+        const float resControlW = hollyui::rowControlWidth();
+        hollyui::Row resRow = hollyui::beginRow(T("Internal Resolution"),
+        		T("Internal render resolution. Higher is better, but more demanding on the GPU. Values higher than your display resolution (but no more than double your display resolution) can be used for supersampling, which provides high-quality antialiasing without reducing sharpness."),
+        		resControlW, ImGui::GetFrameHeight());
+        ImGui::PushItemWidth(resControlW - innerSpacing * 2.0f - ImGui::GetFrameHeight() * 2.0f);
         if (ImGui::BeginCombo("##Resolution", resLabels[selected].c_str(), ImGuiComboFlags_NoArrowButton))
         {
         	for (u32 i = 0; i < scalings.size(); i++)
@@ -196,11 +201,8 @@ void gui_settings_video()
             if (selected < vres.size() - 1)
             	config::RenderResolution = vres[selected + 1];
         }
-        ImGui::SameLine(0, innerSpacing);
-
-        ImGui::Text("%s", T("Internal Resolution"));
-        ImGui::SameLine();
-        ShowHelpMarker(T("Internal render resolution. Higher is better, but more demanding on the GPU. Values higher than your display resolution (but no more than double your display resolution) can be used for supersampling, which provides high-quality antialiasing without reducing sharpness."));
+        hollyui::endRow(resRow);
+        }
 		OptionCheckbox(T("Integer Scaling"), config::IntegerScale, T("Scales the output by the maximum integer multiple allowed by the display resolution."));
 		OptionCheckbox(T("Linear Interpolation"), config::LinearInterpolation, T("Scales the output with linear interpolation. Will use nearest neighbor interpolation otherwise. Disable with integer scaling."));
 #ifndef TARGET_IPHONE

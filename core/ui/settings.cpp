@@ -16,7 +16,11 @@
     You should have received a copy of the GNU General Public License
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
+#include <cfloat>
+#include "imgui_internal.h"
+#include <vector>
 #include "settings.h"
+#include "version.h"
 #include "gui.h"
 #include "IconsFontAwesome6.h"
 #include "mainui.h"
@@ -198,142 +202,258 @@ static void gui_debug_tab()
 }
 #endif
 
-static bool beginTabItem(const char *icon, const char *label) {
-	return ImGui::BeginTabItem((std::string(icon) + " " + label).c_str());
+extern ImFont *boldFont;
+
+namespace {
+
+struct Section
+{
+	const char *icon;
+	const char *name;
+	const char *subtitle;
+	void (*draw)();
+};
+
+std::array<bool, 4> mapleDevicesChanges;
+std::array<std::array<bool, 2>, 4> expDevicesChanges;
+
+void drawControls() {
+	gui_settings_controls(mapleDevicesChanges, expDevicesChanges);
 }
 
-void gui_display_settings()
+const std::vector<Section>& sections()
 {
-	static std::array<bool, 4> mapleDevicesChanges;
-	static std::array<std::array<bool, 2>, 4> expDevicesChanges;
+	static const std::vector<Section> list = {
+		{ ICON_FA_TOOLBOX, "General", "Game folders, language, the interface and saving.", gui_settings_general },
+		{ ICON_FA_GAMEPAD, "Controls", "Your input devices, and what is plugged into each Dreamcast port.", drawControls },
+		{ ICON_FA_DISPLAY, "Video", "Resolution, rendering and screen options.", gui_settings_video },
+		{ ICON_FA_MUSIC, "Audio", "Sound output, volume and latency.", gui_settings_audio },
+		{ ICON_FA_WIFI, "Network", "Online play, the modem and the broadband adapter.", gui_settings_network },
+		{ ICON_FA_MICROCHIP, "Advanced", "CPU, debugging and options for troubleshooting.", gui_settings_advanced },
+#if !defined(NDEBUG) || defined(DEBUGFAST) || FC_PROFILER
+		{ ICON_FA_BUG, "Debug", "Developer tools.", gui_debug_tab },
+#endif
+		{ ICON_FA_CIRCLE_INFO, "About", "Version and system information.", gui_settings_about },
+	};
+	return list;
+}
 
-	fullScreenWindow(false);
-	ImguiStyleVar _(ImGuiStyleVar_WindowRounding, 0);
+int currentSection;
 
-    ImGui::Begin(T("Settings"), nullptr, ImGuiWindowFlags_DragScrolling | ImGuiWindowFlags_NoResize
-    		| ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
-	ImVec2 normal_padding = ImGui::GetStyle().FramePadding;
-
-    if (ImGui::Button(T("Done"), ScaledVec2(100, 30)))
-    {
-    	if (uiUserScaleUpdated)
-    	{
-    		uiUserScaleUpdated = false;
-    		mainui_reinit();
-    	}
-    	if (game_started)
-    		gui_setState(GuiState::Commands);
-    	else
-    		gui_setState(GuiState::Main);
-    	dreampotato::update();
- 		if (game_started && settings.platform.isConsole())
+void closeSettings()
+{
+	if (uiUserScaleUpdated)
+	{
+		uiUserScaleUpdated = false;
+		mainui_reinit();
+	}
+	if (game_started)
+		gui_setState(GuiState::Commands);
+	else
+		gui_setState(GuiState::Main);
+	dreampotato::update();
+	if (game_started && settings.platform.isConsole())
+	{
+		for (unsigned bus = 0; bus < mapleDevicesChanges.size(); bus++)
 		{
-			for (unsigned bus = 0; bus < mapleDevicesChanges.size(); bus++)
+			if (mapleDevicesChanges[bus]) {
+				maple_ReconnectDevice(bus, 5);
+			}
+			else
 			{
-				if (mapleDevicesChanges[bus]) {
-					maple_ReconnectDevice(bus, 5);
+				if (expDevicesChanges[bus][0]) {
+					maple_ReconnectDevice(bus, 0);
+					reset_vmus();
 				}
-				else
-				{
-					if (expDevicesChanges[bus][0]) {
-						maple_ReconnectDevice(bus, 0);
-						reset_vmus();
-					}
-					if (expDevicesChanges[bus][1]) {
-						maple_ReconnectDevice(bus, 1);
-						reset_vmus();
-					}
+				if (expDevicesChanges[bus][1]) {
+					maple_ReconnectDevice(bus, 1);
+					reset_vmus();
 				}
 			}
-    	}
-    	mapleDevicesChanges = {};
-    	expDevicesChanges = {};
-       	SaveSettings();
-    }
+		}
+	}
+	mapleDevicesChanges = {};
+	expDevicesChanges = {};
+	SaveSettings();
+}
+
+// Header bar: the Holly mark and name, the version, per-game settings and the
+// button that leaves the settings.
+void drawHeader(float height)
+{
+	const hollyui::Palette& p = hollyui::palette();
+	ImDrawList *dl = ImGui::GetWindowDrawList();
+	const ImVec2 origin = ImGui::GetCursorScreenPos();
+	const float width = ImGui::GetContentRegionAvail().x;
+	dl->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height), ImGui::GetColorU32(p.header));
+	dl->AddRectFilled(ImVec2(origin.x, origin.y + height - uiScaled(2)), ImVec2(origin.x + width, origin.y + height),
+			ImGui::GetColorU32(p.accent));
+
+	const float pad = uiScaled(24);
+	const float logo = uiScaled(40);
+	hollyui::drawLogo(dl, ImVec2(origin.x + pad, origin.y + (height - logo) * 0.5f), logo);
+	const float fontSize = ImGui::GetFontSize();
+	const float nameSize = fontSize * 1.35f;
+	const float tagSize = fontSize * 0.72f;
+	const float textX = origin.x + pad + logo + uiScaled(14);
+	const float textY = origin.y + (height - nameSize - tagSize - uiScaled(2)) * 0.5f;
+	dl->AddText(boldFont, nameSize, ImVec2(textX, textY), ImGui::GetColorU32(p.text), "Holly");
+	dl->AddText(ImGui::GetFont(), tagSize, ImVec2(textX, textY + nameSize + uiScaled(2)),
+			ImGui::GetColorU32(p.textDim), T("SETTINGS"));
+
+	// Right-hand side, laid out from the right edge
+	const char *doneLabel = game_started ? T("Back to game") : T("Done");
+	const ImGuiStyle& style = ImGui::GetStyle();
+	ImGui::PushFont(boldFont, 0.f);
+	const float doneW = ImGui::CalcTextSize(doneLabel).x + uiScaled(36);
+	ImGui::PopFont();
+	const float buttonH = ImGui::GetFontSize() + uiScaled(20);
+	float x = origin.x + width - pad - doneW;
+	const float y = origin.y + (height - buttonH) * 0.5f;
+	ImGui::SetCursorScreenPos(ImVec2(x, y));
+	if (hollyui::accentButton(doneLabel, ImVec2(doneW, buttonH)))
+		closeSettings();
+
 	if (game_started)
 	{
-	    ImGui::SameLine();
-		ImguiStyleVar _(ImGuiStyleVar_FramePadding, ImVec2(uiScaled(16), normal_padding.y));
-		if (config::Settings::instance().hasPerGameConfig())
+		const bool perGame = config::Settings::instance().hasPerGameConfig();
+		const char *label = perGame ? T("Delete Game Config") : T("Make Game Config");
+		ImGui::PushFont(boldFont, 0.f);
+		const float w = ImGui::CalcTextSize(label).x + uiScaled(36);
+		ImGui::PopFont();
+		x -= w + style.ItemSpacing.x;
+		ImGui::SetCursorScreenPos(ImVec2(x, y));
+		if (hollyui::quietButton(label, ImVec2(w, buttonH)))
 		{
-			if (ImGui::Button(T("Delete Game Config"), ScaledVec2(0, 30)))
+			if (perGame)
 			{
 				config::Settings::instance().setPerGameConfig(false);
 				config::Settings::instance().load(false);
 				loadGameSpecificSettings();
 			}
-		}
-		else
-		{
-			if (ImGui::Button(T("Make Game Config"), ScaledVec2(0, 30)))
+			else
 				config::Settings::instance().setPerGameConfig(true);
 		}
 	}
 
-	if (ImGui::GetContentRegionAvail().x >= uiScaled(650.f))
-		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ScaledVec2(16, 6));
-	else
-		// low width
-		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ScaledVec2(4, 6));
-
-    if (ImGui::BeginTabBar("settings", ImGuiTabBarFlags_NoTooltip | ImGuiTabBarFlags_NoTabListScrollingButtons))
-    {
-		if (beginTabItem(ICON_FA_TOOLBOX, T("General")))
-		{
-			ImguiStyleVar _(ImGuiStyleVar_FramePadding, normal_padding);
-			gui_settings_general();
-			ImGui::EndTabItem();
-		}
-		if (beginTabItem(ICON_FA_GAMEPAD, T("Controls")))
-		{
-			ImguiStyleVar _(ImGuiStyleVar_FramePadding, normal_padding);
-			gui_settings_controls(mapleDevicesChanges, expDevicesChanges);
-			ImGui::EndTabItem();
-		}
-		if (beginTabItem(ICON_FA_DISPLAY, T("Video")))
-		{
-			ImguiStyleVar _(ImGuiStyleVar_FramePadding, normal_padding);
-			gui_settings_video();
-			ImGui::EndTabItem();
-		}
-		if (beginTabItem(ICON_FA_MUSIC, T("Audio")))
-		{
-			ImguiStyleVar _(ImGuiStyleVar_FramePadding, normal_padding);
-			gui_settings_audio();
-			ImGui::EndTabItem();
-		}
-		if (beginTabItem(ICON_FA_WIFI, T("Network")))
-		{
-			ImguiStyleVar _(ImGuiStyleVar_FramePadding, normal_padding);
-			gui_settings_network();
-			ImGui::EndTabItem();
-		}
-		if (beginTabItem(ICON_FA_MICROCHIP, T("Advanced")))
-		{
-			ImguiStyleVar _(ImGuiStyleVar_FramePadding, normal_padding);
-			gui_settings_advanced();
-			ImGui::EndTabItem();
-		}
-#if !defined(NDEBUG) || defined(DEBUGFAST) || FC_PROFILER
-		if (beginTabItem(ICON_FA_BUG, "Debug"))
-		{
-			ImguiStyleVar _(ImGuiStyleVar_FramePadding, normal_padding);
-			gui_debug_tab();
-			ImGui::EndTabItem();
-		}
-#endif
-		if (beginTabItem(ICON_FA_CIRCLE_INFO, T("About")))
-		{
-			ImguiStyleVar _(ImGuiStyleVar_FramePadding, normal_padding);
-			gui_settings_about();
-			ImGui::EndTabItem();
-		}
-		ImGui::EndTabBar();
-    }
-    ImGui::PopStyleVar();
-
-    scrollWhenDraggingOnVoid();
-    windowDragScroll();
-    ImGui::End();
+	// Version chip
+	const std::string version = std::string("Dreamcast \xC2\xB7 ") + GIT_VERSION;
+	const float chipSize = fontSize * 0.8f;
+	const ImVec2 vs = ImGui::GetFont()->CalcTextSizeA(chipSize, FLT_MAX, 0.f, version.c_str());
+	const float chipW = vs.x + uiScaled(24);
+	const float chipH = vs.y + uiScaled(12);
+	x -= chipW + uiScaled(16);
+	if (x > textX + uiScaled(140))
+	{
+		const ImVec2 cmin(x, origin.y + (height - chipH) * 0.5f);
+		dl->AddRect(cmin, ImVec2(cmin.x + chipW, cmin.y + chipH), ImGui::GetColorU32(p.controlBorder), chipH * 0.5f);
+		dl->AddText(ImGui::GetFont(), chipSize, ImVec2(cmin.x + uiScaled(12), cmin.y + uiScaled(6)),
+				ImGui::GetColorU32(p.textDim), version.c_str());
+	}
+	ImGui::SetCursorScreenPos(origin);
+	ImGui::Dummy(ImVec2(width, height));
 }
 
+// One navigation entry. Returns true when clicked.
+bool navItem(const Section& section, bool selected, bool iconOnly)
+{
+	const hollyui::Palette& p = hollyui::palette();
+	const float h = uiScaled(44);
+	const float w = ImGui::GetContentRegionAvail().x;
+	const ImVec2 pos = ImGui::GetCursorScreenPos();
+	ImGui::PushID(section.name);
+	const bool pressed = ImGui::InvisibleButton("##nav", ImVec2(w, h));
+	const bool hovered = ImGui::IsItemHovered();
+	ImGui::RenderNavCursor(ImRect(pos, ImVec2(pos.x + w, pos.y + h)), ImGui::GetItemID());
+	ImGui::PopID();
+
+	ImDrawList *dl = ImGui::GetWindowDrawList();
+	if (selected || hovered)
+		dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + h),
+				ImGui::GetColorU32(selected ? p.navActive : ImVec4(p.navActive.x, p.navActive.y, p.navActive.z, 0.5f)),
+				uiScaled(10));
+	const float fontSize = ImGui::GetFontSize();
+	const float iconX = iconOnly ? pos.x + (w - fontSize) * 0.5f : pos.x + uiScaled(14);
+	const float textY = pos.y + (h - fontSize) * 0.5f;
+	dl->AddText(ImGui::GetFont(), fontSize, ImVec2(iconX, textY),
+			ImGui::GetColorU32(selected ? p.accent : p.textDim), section.icon);
+	if (!iconOnly)
+		dl->AddText(selected ? boldFont : ImGui::GetFont(), fontSize, ImVec2(pos.x + uiScaled(44), textY),
+				ImGui::GetColorU32(selected ? p.text : p.textDim), T(section.name));
+	return pressed;
+}
+
+}	// namespace
+
+void gui_settings_select(int section)
+{
+	currentSection = section;
+}
+
+void gui_display_settings()
+{
+	const hollyui::Palette& p = hollyui::palette();
+	fullScreenWindow(false);
+	ImguiStyleVar _(ImGuiStyleVar_WindowRounding, 0);
+	ImguiStyleVar _1(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+	ImguiStyleVar _2(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+	ImguiStyleColor _3(ImGuiCol_WindowBg, p.bg);
+
+	ImGui::Begin(T("Settings"), nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
+			| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+	drawHeader(uiScaled(76));
+
+	const std::vector<Section>& list = sections();
+	if (currentSection < 0 || currentSection >= (int)list.size())
+		currentSection = 0;
+
+	// Navigation column; icons only on narrow screens
+	const float totalW = ImGui::GetContentRegionAvail().x;
+	const bool iconOnly = totalW < uiScaled(720);
+	const float navW = iconOnly ? uiScaled(72) : uiScaled(230);
+	{
+		ImguiStyleColor c(ImGuiCol_ChildBg, p.sidebar);
+		ImguiStyleVar v(ImGuiStyleVar_WindowPadding, ScaledVec2(14, 20));
+		ImguiStyleVar v1(ImGuiStyleVar_ItemSpacing, ScaledVec2(0, 4));
+		ImguiStyleVar v2(ImGuiStyleVar_ChildRounding, 0.f);
+		ImGui::BeginChild("##nav", ImVec2(navW, 0), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened);
+		for (int i = 0; i < (int)list.size(); i++)
+			if (navItem(list[i], i == currentSection, iconOnly))
+				currentSection = i;
+		ImGui::EndChild();
+	}
+	ImGui::SameLine(0, 0);
+
+	// The page
+	{
+		ImguiStyleVar v(ImGuiStyleVar_WindowPadding, iconOnly ? ScaledVec2(16, 20) : ScaledVec2(40, 28));
+		ImguiStyleVar v1(ImGuiStyleVar_ItemSpacing, ScaledVec2(10, 10));
+		ImGui::BeginChild("##page", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened,
+				ImGuiWindowFlags_DragScrolling);
+		const float maxW = uiScaled(1000);
+		const float avail = ImGui::GetContentRegionAvail().x;
+		ImGui::PushItemWidth(std::min(avail, maxW) * 0.6f);
+		ImGui::BeginGroup();
+		ImGui::PushID(currentSection);
+		{
+			// Limit the width of everything on the page
+			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImGui::GetStyle().FramePadding);
+			ImGui::BeginChild("##content", ImVec2(std::min(avail, maxW), 0),
+					ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
+			const Section& section = list[currentSection];
+			hollyui::pageTitle(T(section.name), T(section.subtitle));
+			section.draw();
+			ImGui::Dummy(ScaledVec2(0, 24));
+			ImGui::EndChild();
+			ImGui::PopStyleVar();
+		}
+		ImGui::PopID();
+		ImGui::EndGroup();
+		ImGui::PopItemWidth();
+		scrollWhenDraggingOnVoid();
+		windowDragScroll();
+		ImGui::EndChild();
+	}
+	ImGui::End();
+}

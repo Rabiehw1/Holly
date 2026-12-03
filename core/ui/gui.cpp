@@ -43,6 +43,7 @@
 #include "gui_achievements.h"
 #include "IconsFontAwesome6.h"
 #include <stb_image_write.h>
+#include "holly_style.h"
 #include "hw/pvr/Renderer_if.h"
 #include "rend/CustomTexture.h"
 #include "hw/mem/addrspace.h"
@@ -197,6 +198,18 @@ static ImGuiKey keycodeToImGuiKey(u8 keycode)
 	}
 }
 
+// Resets the ImGui style to the current theme at the current UI scale.
+void gui_applyStyle()
+{
+	ImGui::GetStyle() = ImGuiStyle{};
+	applyCurrentTheme();
+#if defined(__ANDROID__) || defined(TARGET_IPHONE) || defined(__SWITCH__)
+	ImGui::GetStyle().TouchExtraPadding = ImVec2(1, 1);	// from 0,0
+#endif
+	if (settings.display.uiScale != 1.f)
+		ImGui::GetStyle().ScaleAllSizes(settings.display.uiScale);
+}
+
 void gui_updateStyle()
 {
 	static float uiScale;
@@ -225,21 +238,7 @@ void gui_updateStyle()
 		return;
 	uiScale = settings.display.uiScale;
 
-    // Setup Dear ImGui style
-	ImGui::GetStyle() = ImGuiStyle{};
-
-    // Apply the current theme
-    applyCurrentTheme();
-
-    ImGui::GetStyle().TabRounding = 5.0f;
-    ImGui::GetStyle().FrameRounding = 3.0f;
-    ImGui::GetStyle().ItemSpacing = ImVec2(8, 8);		// from 8,4
-    ImGui::GetStyle().ItemInnerSpacing = ImVec2(4, 6);	// from 4,4
-#if defined(__ANDROID__) || defined(TARGET_IPHONE) || defined(__SWITCH__)
-    ImGui::GetStyle().TouchExtraPadding = ImVec2(1, 1);	// from 0,0
-#endif
-	if (settings.display.uiScale != 1.f)
-		ImGui::GetStyle().ScaleAllSizes(settings.display.uiScale);
+	gui_applyStyle();
 	
 	gui_loadFonts();
 	
@@ -1352,6 +1351,18 @@ void gui_display_ui()
 		}
 	}
 
+	// Test hook: HOLLY_UI_TEST=settings[:page] opens the settings at a page
+	{
+		static bool testDone;
+		const char *test = getenv("HOLLY_UI_TEST");
+		if (!testDone && test != nullptr && !strncmp(test, "settings", 8)
+				&& (gui_state == GuiState::Main || gui_state == GuiState::Onboarding))
+		{
+			testDone = true;
+			gui_settings_select(test[8] == ':' ? atoi(test + 9) : 0);
+			gui_state = GuiState::Settings;
+		}
+	}
 	gui_newFrame();
 	ImGui::NewFrame();
 	error_msg_shown = false;

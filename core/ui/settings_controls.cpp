@@ -16,6 +16,7 @@
     You should have received a copy of the GNU General Public License
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
+#include <cfloat>
 #include "settings.h"
 #include "gui.h"
 #include "IconsFontAwesome6.h"
@@ -999,231 +1000,312 @@ static void gamepadSettingsPopup(const std::shared_ptr<GamepadDevice>& gamepad)
 	}
 }
 
+extern ImFont *boldFont;
+
+static const char *deviceIcon(const std::shared_ptr<GamepadDevice>& gamepad)
+{
+	const std::string& name = gamepad->name();
+	if (name.find("Keyboard") != std::string::npos || name.find("keyboard") != std::string::npos)
+		return ICON_FA_KEYBOARD;
+	if (name.find("Mouse") != std::string::npos || name.find("mouse") != std::string::npos)
+		return ICON_FA_COMPUTER_MOUSE;
+	return ICON_FA_GAMEPAD;
+}
+
+// One connected input device: name, which Dreamcast port it plays on, and
+// buttons to map it and adjust it.
+static void physicalDeviceRow(int i, const std::shared_ptr<GamepadDevice>& gamepad)
+{
+	const hollyui::Palette& p = hollyui::palette();
+	const ImGuiStyle& style = ImGui::GetStyle();
+	ImguiID _(("physdev" + std::to_string(i)).c_str());
+
+	const float portW = std::max(calcComboWidth(maple_ports, std::size(maple_ports)), uiScaled(110));
+	const bool canMap = gamepad->remappable();
+	const bool hasSettings = gamepad->is_rumble_enabled() || gamepad->has_analog_stick() || gamepad->is_virtual_gamepad();
+	ImGui::PushFont(boldFont, 0.f);
+	const float mapW = canMap ? ImGui::CalcTextSize(T("Map buttons")).x + uiScaled(36) : 0.f;
+	const float setW = hasSettings ? ImGui::CalcTextSize(T("Settings")).x + uiScaled(36) : 0.f;
+	ImGui::PopFont();
+	float controlsW = portW + (canMap ? style.ItemSpacing.x + mapW : 0.f) + (hasSettings ? style.ItemSpacing.x + setW : 0.f);
+#if defined(__ANDROID__) || defined(TARGET_IPHONE)
+	const float editW = gamepad->is_virtual_gamepad() ? ImGui::CalcTextSize(T("Edit Layout")).x + uiScaled(36) : 0.f;
+	if (editW > 0.f)
+		controlsW += style.ItemSpacing.x + editW;
+#endif
+	const float buttonH = ImGui::GetFrameHeight() + uiScaled(4);
+
+	std::string detail = gamepad->api_name();
+	if (gamepad->maple_port() >= 0 && gamepad->maple_port() < 4)
+		detail += strprintf(T(" \xC2\xB7 plays in port %c"), 'A' + gamepad->maple_port());
+#if defined(USE_DREAMLINK_DEVICES)
+	if (DreamLinkGamepad* dl = dynamic_cast<DreamLinkGamepad*>(gamepad.get()))
+		detail += strprintf(T(" \xC2\xB7 DreamLink: %s"), dl->dreamLinkStatus());
+#endif
+	const std::string label = std::string(deviceIcon(gamepad)) + "  " + gamepad->name();
+	hollyui::Row row = hollyui::beginRow(label.c_str(), detail.c_str(), controlsW, buttonH);
+	const ImVec2 start = ImGui::GetCursorScreenPos();
+
+	ImGui::SetCursorScreenPos(ImVec2(start.x, start.y + (buttonH - ImGui::GetFrameHeight()) * 0.5f));
+	ImGui::SetNextItemWidth(portW);
+	const char *current = maple_ports[gamepad->maple_port() + 1];
+	if (ImGui::BeginCombo("##port", gamepad->maple_port() >= 0 && gamepad->maple_port() < 4
+			? strprintf(T("Port %s"), current).c_str() : current))
+	{
+		for (int j = -1; j < (int)std::size(maple_ports) - 1; j++)
+		{
+			bool is_selected = gamepad->maple_port() == j;
+			const std::string name = j >= 0 && j < 4 ? strprintf(T("Port %s"), maple_ports[j + 1]) : maple_ports[j + 1];
+			if (ImGui::Selectable(name.c_str(), &is_selected))
+				gamepad->set_maple_port(j);
+			if (is_selected)
+				ImGui::SetItemDefaultFocus();
+		}
+		ImGui::EndCombo();
+	}
+	float x = start.x + portW;
+	if (canMap)
+	{
+		x += style.ItemSpacing.x;
+		ImGui::SetCursorScreenPos(ImVec2(x, start.y));
+		if (hollyui::quietButton(T("Map buttons"), ImVec2(mapW, buttonH)))
+		{
+			gamepad_port = 0;
+			ImGui::OpenPopup(T("Controller Mapping"));
+		}
+		x += mapW;
+	}
+	controller_mapping_popup(gamepad);
+#if defined(__ANDROID__) || defined(TARGET_IPHONE)
+	if (editW > 0.f)
+	{
+		x += style.ItemSpacing.x;
+		ImGui::SetCursorScreenPos(ImVec2(x, start.y));
+		if (hollyui::quietButton(T("Edit Layout"), ImVec2(editW, buttonH)))
+		{
+			vgamepad::startEditing();
+			gui_setState(GuiState::VJoyEdit);
+		}
+		x += editW;
+	}
+#endif
+	if (hasSettings)
+	{
+		x += style.ItemSpacing.x;
+		ImGui::SetCursorScreenPos(ImVec2(x, start.y));
+		if (hollyui::quietButton(T("Settings"), ImVec2(setW, buttonH)))
+			ImGui::OpenPopup(T("Gamepad Settings"));
+		gamepadSettingsPopup(gamepad);
+	}
+	(void)p;
+	hollyui::endRow(row);
+}
+
+// A combo for the device in one of a controller's two expansion slots.
+static void expansionSlotCombo(int bus, int port, float width, std::array<std::array<bool, 2>, 4>& expDevicesChanges)
+{
+	char id[32];
+	snprintf(id, sizeof(id), "##device%d.%d", bus, port + 1);
+	ImGui::SetNextItemWidth(width);
+	int subtype = config::MapleExpansionDevices[bus][port];
+	if (subtype == MDT_SegaVMU && config::NetworkExpansionDevices[bus][port] == 1)
+		subtype = MDT_DreamPotato;
+	if (ImGui::BeginCombo(id, maple_expansion_device_name((MapleDeviceType)subtype), ImGuiComboFlags_None))
+	{
+		for (int i = 0; i < IM_ARRAYSIZE(maple_expansion_device_types); i++)
+		{
+			bool is_selected = subtype == maple_expansion_device_type_from_index(i);
+			if (ImGui::Selectable(maple_expansion_device_types[i], &is_selected))
+			{
+				subtype = maple_expansion_device_type_from_index(i);
+				if (subtype == MDT_DreamPotato) {
+					config::MapleExpansionDevices[bus][port] = MDT_SegaVMU;
+					config::NetworkExpansionDevices[bus][port] = 1;
+				}
+				else {
+					config::MapleExpansionDevices[bus][port] = (MapleDeviceType)subtype;
+					config::NetworkExpansionDevices[bus][port] = 0;
+				}
+				expDevicesChanges[bus][port] = true;
+			}
+			if (is_selected)
+				ImGui::SetItemDefaultFocus();
+		}
+		ImGui::EndCombo();
+	}
+}
+
+// The light gun's crosshair colour and on/off switch. Returns true if shown.
+static bool crosshairControls(int bus)
+{
+	char id[32];
+	snprintf(id, sizeof(id), "##device%d.xhair", bus);
+	ImguiID _(id);
+	u32 color = config::CrosshairColor[bus];
+	float xhairColor[4] {
+		(color & 0xff) / 255.f,
+		((color >> 8) & 0xff) / 255.f,
+		((color >> 16) & 0xff) / 255.f,
+		((color >> 24) & 0xff) / 255.f
+	};
+	bool colorChanged = ImGui::ColorEdit4(T("Crosshair color"), xhairColor, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreviewHalf
+			| ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoLabel);
+	ImGui::SameLine();
+	bool enabled = color != 0;
+	if (ImGui::Checkbox(T("Crosshair"), &enabled) || colorChanged)
+	{
+		if (enabled)
+		{
+			config::CrosshairColor[bus] = (u8)(std::round(xhairColor[0] * 255.f))
+					| ((u8)(std::round(xhairColor[1] * 255.f)) << 8)
+					| ((u8)(std::round(xhairColor[2] * 255.f)) << 16)
+					| ((u8)(std::round(xhairColor[3] * 255.f)) << 24);
+			if (config::CrosshairColor[bus] == 0)
+				config::CrosshairColor[bus] = 0xC0FFFFFF;
+		}
+		else
+		{
+			config::CrosshairColor[bus] = 0;
+		}
+	}
+	return enabled;
+}
+
+// One Dreamcast port as a card: the device plugged in, and what is in its
+// expansion slots.
+static bool portCard(int bus, float width, float height, std::array<bool, 4>& mapleDevicesChanges,
+		std::array<std::array<bool, 2>, 4>& expDevicesChanges)
+{
+	const hollyui::Palette& p = hollyui::palette();
+	const bool connected = config::MapleMainDevices[bus] != MDT_None;
+	bool xhair = false;
+	char id[32];
+	snprintf(id, sizeof(id), "##port%d", bus);
+	ImguiStyleColor c1(ImGuiCol_ChildBg, connected ? p.navActive : p.card);
+	ImguiStyleVar v1(ImGuiStyleVar_ChildRounding, uiScaled(14));
+	ImguiStyleVar v2(ImGuiStyleVar_ChildBorderSize, uiScaled(connected ? 1.5f : 1.f));
+	ImguiStyleVar v3(ImGuiStyleVar_WindowPadding, ScaledVec2(16, 14));
+	ImguiStyleVar v4(ImGuiStyleVar_ItemSpacing, ScaledVec2(8, 10));
+	// The card's border colour only; the controls inside keep their own
+	ImGui::PushStyleColor(ImGuiCol_Border, connected ? p.accent : p.cardBorder);
+	ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened,
+			ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+	ImGui::PopStyleColor();
+	{
+		// Port letter and status
+		const ImVec2 pos = ImGui::GetCursorScreenPos();
+		const float inner = ImGui::GetContentRegionAvail().x;
+		char letter[2] = { (char)('A' + bus), 0 };
+		ImGui::PushFont(boldFont, ImGui::GetFontSize() * 1.4f);
+		ImGui::TextColored(connected ? p.text : p.textDim, "%s", letter);
+		const float letterH = ImGui::GetItemRectSize().y;
+		ImGui::PopFont();
+		const char *status = connected ? T("Connected") : T("Empty");
+		const float small = ImGui::GetFontSize() * 0.78f;
+		const ImVec2 ts = boldFont->CalcTextSizeA(small, FLT_MAX, 0.f, status);
+		const ImVec2 chipMin(pos.x + inner - ts.x - uiScaled(16), pos.y + (letterH - ts.y - uiScaled(6)) * 0.5f);
+		const ImVec2 chipMax(pos.x + inner, chipMin.y + ts.y + uiScaled(6));
+		ImDrawList *dl = ImGui::GetWindowDrawList();
+		if (connected)
+			dl->AddRectFilled(chipMin, chipMax, ImGui::GetColorU32(p.accent), uiScaled(20));
+		else
+			dl->AddRect(chipMin, chipMax, ImGui::GetColorU32(p.controlBorder), uiScaled(20));
+		dl->AddText(boldFont, small, ImVec2(chipMin.x + uiScaled(8), chipMin.y + uiScaled(3)),
+				ImGui::GetColorU32(connected ? p.onAccent : p.textDim), status);
+
+		// Main device
+		char device_name[32];
+		snprintf(device_name, sizeof(device_name), "##device%d", bus);
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::BeginCombo(device_name, maple_device_name(config::MapleMainDevices[bus]), ImGuiComboFlags_None))
+		{
+			for (int i = 0; i < IM_ARRAYSIZE(maple_device_types); i++)
+			{
+				bool is_selected = config::MapleMainDevices[bus] == maple_device_type_from_index(i);
+				if (ImGui::Selectable(maple_device_types[i], &is_selected))
+				{
+					config::MapleMainDevices[bus] = maple_device_type_from_index(i);
+					mapleDevicesChanges[bus] = true;
+				}
+				if (is_selected)
+					ImGui::SetItemDefaultFocus();
+			}
+			ImGui::EndCombo();
+		}
+
+		// Expansion slots
+		const int slots = maple_getPortCount(config::MapleMainDevices[bus]);
+		const float labelW = ImGui::CalcTextSize(T("Slot 2")).x + uiScaled(8);
+		for (int port = 0; port < slots; port++)
+		{
+			ImGui::AlignTextToFramePadding();
+			ImGui::TextColored(p.textDim, T("Slot %d"), port + 1);
+			ImGui::SameLine(labelW + ImGui::GetStyle().WindowPadding.x);
+			expansionSlotCombo(bus, port, -FLT_MIN, expDevicesChanges);
+		}
+		if (config::MapleMainDevices[bus] == MDT_LightGun)
+			xhair = crosshairControls(bus);
+	}
+	ImGui::EndChild();
+	return xhair;
+}
+
 void gui_settings_controls(std::array<bool, 4>& mapleDevicesChanges, std::array<std::array<bool, 2>, 4>& expDevicesChanges)
 {
 	uiLanguageHandler.init();
 
-	header(T("Physical Devices"));
-    {
-		if (ImGui::BeginTable("physicalDevices", 5, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoSavedSettings))
+	header(T("Your Devices"));
+	{
+		int shown = 0;
+		for (int i = 0; i < GamepadDevice::GetGamepadCount(); i++)
 		{
-			ImGui::TableSetupColumn(T("System"), ImGuiTableColumnFlags_WidthFixed);
-			ImGui::TableSetupColumn(T("Name"), ImGuiTableColumnFlags_WidthStretch);
-			ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed);
-			ImGui::TableSetupColumn(T("Port"), ImGuiTableColumnFlags_WidthFixed);
-			ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed);
-
-			const float portComboWidth = calcComboWidth(maple_ports, std::size(maple_ports));
-			const ImVec4 gray{ 0.5f, 0.5f, 0.5f, 1.f };
-
-			ImGui::TableNextRow();
-			ImGui::TableSetColumnIndex(0);
-			ImGui::TextColored(gray, "%s", T("System"));
-
-			ImGui::TableSetColumnIndex(1);
-			ImGui::TextColored(gray, "%s", T("Name"));
-
-			ImGui::TableSetColumnIndex(3);
-			ImGui::TextColored(gray, "%s", T("Port"));
-
-			for (int i = 0; i < GamepadDevice::GetGamepadCount(); i++)
-			{
-				std::shared_ptr<GamepadDevice> gamepad = GamepadDevice::GetGamepad(i);
-				if (!gamepad)
-					continue;
-				ImGui::TableNextRow();
-				ImGui::TableSetColumnIndex(0);
-				ImGui::Text("%s", gamepad->api_name().c_str());
-
-				ImGui::TableSetColumnIndex(1);
-				ImGui::Text("%s", gamepad->name().c_str());
-
-#if defined(USE_DREAMLINK_DEVICES)
-				ImGui::TableSetColumnIndex(2);
-				DreamLinkGamepad* dreamLinkGamepad = dynamic_cast<DreamLinkGamepad*>(gamepad.get());
-				if (dreamLinkGamepad != nullptr) {
-					ImGui::Text(T("DreamLink: %s"), dreamLinkGamepad->dreamLinkStatus());
-				}
-#endif
-
-				ImGui::TableSetColumnIndex(3);
-				char port_name[32];
-				snprintf(port_name, sizeof(port_name), "##mapleport%d", i);
-				ImguiID _(port_name);
-				ImGui::SetNextItemWidth(portComboWidth);
-				if (ImGui::BeginCombo(port_name, maple_ports[gamepad->maple_port() + 1]))
-				{
-					for (int j = -1; j < (int)std::size(maple_ports) - 1; j++)
-					{
-						bool is_selected = gamepad->maple_port() == j;
-						if (ImGui::Selectable(maple_ports[j + 1], &is_selected))
-							gamepad->set_maple_port(j);
-						if (is_selected)
-							ImGui::SetItemDefaultFocus();
-					}
-
-					ImGui::EndCombo();
-				}
-
-				ImGui::TableSetColumnIndex(4);
-				ImGui::SameLine(0, uiScaled(8));
-				if (gamepad->remappable() && ImGui::Button(T("Map")))
-				{
-					gamepad_port = 0;
-					ImGui::OpenPopup(T("Controller Mapping"));
-				}
-
-				controller_mapping_popup(gamepad);
-
-#if defined(__ANDROID__) || defined(TARGET_IPHONE)
-				if (gamepad->is_virtual_gamepad())
-				{
-					if (ImGui::Button(T("Edit Layout")))
-					{
-						vgamepad::startEditing();
-						gui_setState(GuiState::VJoyEdit);
-					}
-				}
-#endif
-				if (gamepad->is_rumble_enabled() || gamepad->has_analog_stick()
-					|| gamepad->is_virtual_gamepad())
-				{
-					ImGui::SameLine(0, uiScaled(16));
-					if (ImGui::Button(T("Settings")))
-						ImGui::OpenPopup(T("Gamepad Settings"));
-					gamepadSettingsPopup(gamepad);
-				}
-			}
-			ImGui::EndTable();
+			std::shared_ptr<GamepadDevice> gamepad = GamepadDevice::GetGamepad(i);
+			if (!gamepad)
+				continue;
+			physicalDeviceRow(i, gamepad);
+			shown++;
 		}
-    }
-
-	ImGui::Spacing();
+		if (shown == 0)
+			ImGui::TextDisabled("%s", T("No input devices found. Connect a controller and it will appear here."));
+	}
 	OptionSlider(T("Mouse sensitivity"), config::MouseSensitivity, 1, 500);
 #if defined(_WIN32) && !defined(TARGET_UWP)
 	OptionCheckbox(T("Use Raw Input"), config::UseRawInput, T("Supports multiple pointing devices (mice, light guns) and keyboards"));
 #endif
 
-	ImGui::Spacing();
-	header(T("Dreamcast Devices"));
-    {
-		bool is_there_any_xhair = false;
-		if (ImGui::BeginTable("dreamcastDevices", 4, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoSavedSettings,
-				ImVec2(0, 0), uiScaled(8)))
+	header(T("Dreamcast Ports"));
+	bool is_there_any_xhair = false;
+	{
+		const float avail = ImGui::GetContentRegionAvail().x;
+		const float gap = uiScaled(12);
+		const int columns = avail >= uiScaled(760) ? 4 : avail >= uiScaled(380) ? 2 : 1;
+		const float cardW = (avail - gap * (columns - 1)) / columns;
+		const ImGuiStyle& style = ImGui::GetStyle();
+		bool anyLightGun = false;
+		for (int bus = 0; bus < MAPLE_PORTS; bus++)
+			anyLightGun |= config::MapleMainDevices[bus] == MDT_LightGun;
+		const float frameH = ImGui::GetFrameHeight();
+		const float spacing = uiScaled(10);
+		const float cardH = uiScaled(14) * 2 + ImGui::GetFontSize() * 1.4f + spacing
+				+ (frameH + spacing) * 3 + (anyLightGun ? frameH + spacing : 0.f) + style.ChildBorderSize * 2;
+		for (int bus = 0; bus < MAPLE_PORTS; bus++)
 		{
-			const float mainComboWidth = calcComboWidth((const char **)maple_device_types, std::size(maple_device_types));
-			const float expComboWidth = calcComboWidth((const char **)maple_expansion_device_types, std::size(maple_expansion_device_types));
-
-			for (int bus = 0; bus < MAPLE_PORTS; bus++)
-			{
-				ImGui::TableNextRow();
-				ImGui::TableSetColumnIndex(0);
-				ImGui::Text(T("Port %c"), bus + 'A');
-
-				ImGui::TableSetColumnIndex(1);
-				char device_name[32];
-				snprintf(device_name, sizeof(device_name), "##device%d", bus);
-				float w = ImGui::CalcItemWidth() / 3;
-				ImGui::PushItemWidth(w);
-				ImGui::SetNextItemWidth(mainComboWidth);
-				if (ImGui::BeginCombo(device_name, maple_device_name(config::MapleMainDevices[bus]), ImGuiComboFlags_None))
-				{
-					for (int i = 0; i < IM_ARRAYSIZE(maple_device_types); i++)
-					{
-						bool is_selected = config::MapleMainDevices[bus] == maple_device_type_from_index(i);
-						if (ImGui::Selectable(maple_device_types[i], &is_selected))
-						{
-							config::MapleMainDevices[bus] = maple_device_type_from_index(i);
-							mapleDevicesChanges[bus] = true;
-						}
-						if (is_selected)
-							ImGui::SetItemDefaultFocus();
-					}
-					ImGui::EndCombo();
-				}
-				int port_count = maple_getPortCount(config::MapleMainDevices[bus]);
-				for (int port = 0; port < port_count; port++)
-				{
-					ImGui::TableSetColumnIndex(2 + port);
-					snprintf(device_name, sizeof(device_name), "##device%d.%d", bus, port + 1);
-					ImguiID _(device_name);
-					ImGui::SetNextItemWidth(expComboWidth);
-					int subtype = config::MapleExpansionDevices[bus][port];
-					if (subtype == MDT_SegaVMU && config::NetworkExpansionDevices[bus][port] == 1)
-						subtype = MDT_DreamPotato;
-					if (ImGui::BeginCombo(device_name, maple_expansion_device_name((MapleDeviceType)subtype), ImGuiComboFlags_None))
-					{
-						for (int i = 0; i < IM_ARRAYSIZE(maple_expansion_device_types); i++)
-						{
-							bool is_selected = subtype == maple_expansion_device_type_from_index(i);
-							if (ImGui::Selectable(maple_expansion_device_types[i], &is_selected))
-							{
-								subtype = maple_expansion_device_type_from_index(i);
-								if (subtype == MDT_DreamPotato) {
-									config::MapleExpansionDevices[bus][port] = MDT_SegaVMU;
-									config::NetworkExpansionDevices[bus][port] = 1;
-								}
-								else {
-									config::MapleExpansionDevices[bus][port] = (MapleDeviceType)subtype;
-									config::NetworkExpansionDevices[bus][port] = 0;
-								}
-								expDevicesChanges[bus][port] = true;
-							}
-							if (is_selected)
-								ImGui::SetItemDefaultFocus();
-						}
-						ImGui::EndCombo();
-					}
-				}
-				if (config::MapleMainDevices[bus] == MDT_LightGun)
-				{
-					ImGui::TableSetColumnIndex(3);
-					snprintf(device_name, sizeof(device_name), "##device%d.xhair", bus);
-					ImguiID _(device_name);
-					u32 color = config::CrosshairColor[bus];
-					float xhairColor[4] {
-						(color & 0xff) / 255.f,
-						((color >> 8) & 0xff) / 255.f,
-						((color >> 16) & 0xff) / 255.f,
-						((color >> 24) & 0xff) / 255.f
-					};
-					bool colorChanged = ImGui::ColorEdit4(T("Crosshair color"), xhairColor, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreviewHalf
-							| ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoLabel);
-					ImGui::SameLine();
-					bool enabled = color != 0;
-					if (ImGui::Checkbox(T("Crosshair"), &enabled) || colorChanged)
-					{
-						if (enabled)
-						{
-							config::CrosshairColor[bus] = (u8)(std::round(xhairColor[0] * 255.f))
-									| ((u8)(std::round(xhairColor[1] * 255.f)) << 8)
-									| ((u8)(std::round(xhairColor[2] * 255.f)) << 16)
-									| ((u8)(std::round(xhairColor[3] * 255.f)) << 24);
-							if (config::CrosshairColor[bus] == 0)
-								config::CrosshairColor[bus] = 0xC0FFFFFF;
-						}
-						else
-						{
-							config::CrosshairColor[bus] = 0;
-						}
-					}
-					is_there_any_xhair |= enabled;
-				}
-
-				ImGui::PopItemWidth();
-			}
-			ImGui::EndTable();
+			if (bus % columns != 0)
+				ImGui::SameLine(0, gap);
+			is_there_any_xhair |= portCard(bus, cardW, cardH, mapleDevicesChanges, expDevicesChanges);
 		}
-		OptionCheckbox(T("Per Game VMU A1"), config::PerGameVmu, T("When enabled, each game has its own VMU on port 1 of controller A."));
-		{
-			DisabledScope scope(game_started);
-			OptionCheckbox(T("Use Physical VMU Storage"), config::UsePhysicalVmuMemory,
-					T("Enables read and write access to physical VMU storage via DreamPicoPort or DreamPotato. "
-				"This is not compatible with load state events."));
-		}
-		{
-			DisabledScope scope(!is_there_any_xhair);
-			OptionSlider(T("Crosshair Size"), config::CrosshairSize, 10, 100);
-		}
-    }
+	}
+
+	header(T("Memory Cards and Light Guns"));
+	OptionCheckbox(T("A separate VMU for each game"), config::PerGameVmu, T("The memory card in port A, slot 1 is kept per game, so saves never run out of blocks."));
+	{
+		DisabledScope scope(game_started);
+		OptionCheckbox(T("Use a real VMU's storage"), config::UsePhysicalVmuMemory,
+				T("Read and write saves on a VMU connected through DreamPicoPort or DreamPotato. "
+			"This is not compatible with load state events."));
+	}
+	{
+		DisabledScope scope(!is_there_any_xhair);
+		OptionSlider(T("Crosshair Size"), config::CrosshairSize, 10, 100, T("Shown in light-gun games"));
+	}
 }

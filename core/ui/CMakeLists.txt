@@ -14,6 +14,8 @@ if(NOT LIBRETRO)
             gui_cheats.cpp
             gui_util.cpp
             gui_util.h
+            holly_style.cpp
+            holly_style.h
             mainui.cpp
             mainui.h
             settings.cpp

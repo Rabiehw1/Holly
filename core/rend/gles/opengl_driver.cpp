@@ -16,6 +16,8 @@
     You should have received a copy of the GNU General Public License
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
 */
+#include <stb_image_write.h>
+#include <vector>
 #include "opengl_driver.h"
 #include "imgui_impl_opengl3.h"
 #include "wsi/gl_context.h"
@@ -67,6 +69,19 @@ void OpenGLDriver::renderDrawData(ImDrawData* drawData, bool gui_open)
 	ImGui_ImplOpenGL3_RenderDrawData(drawData);
 	if (gui_open)
 		frameRendered = true;
+#ifndef TARGET_IPHONE
+	// Test hook: HOLLY_UI_SHOT=file.png saves the 30th UI frame
+	static int uiFrames;
+	if (gui_open && getenv("HOLLY_UI_SHOT") != nullptr && ++uiFrames == 30)
+	{
+		const int w = settings.display.width, h = settings.display.height;
+		std::vector<u8> pixels(w * h * 4);
+		glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+		stbi_flip_vertically_on_write(1);
+		stbi_write_png(getenv("HOLLY_UI_SHOT"), w, h, 4, pixels.data(), w * 4);
+		stbi_flip_vertically_on_write(0);
+	}
+#endif
 }
 
 void OpenGLDriver::present()

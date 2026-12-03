@@ -16,6 +16,7 @@
     You should have received a copy of the GNU General Public License
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
+#include "holly_style.h"
 #include "settings.h"
 #include "gui.h"
 #include "IconsFontAwesome6.h"
@@ -208,7 +209,9 @@ void gui_settings_general()
 		}
 	}
 
-	if (ImGui::BeginCombo(T("UI Language"), preview.c_str()))
+	{
+	hollyui::RowScope langRow(T("UI Language"), T("The language of Holly's menus"));
+	if (ImGui::BeginCombo("##UILanguage", preview.c_str()))
 	{
 		for (const auto& lang : UILanguages)
 		{
@@ -223,6 +226,7 @@ void gui_settings_general()
 		}
 
 		ImGui::EndCombo();
+	}
 	}
 
 	{
@@ -250,7 +254,8 @@ void gui_settings_general()
 		const char *value = config::Cable == 0 ? cable[0]
 				: config::Cable > 0 && config::Cable <= (int)std::size(cable) ? cable[config::Cable - 1]
 				: "?";
-		if (ImGui::BeginCombo(T("Cable"), value, ImGuiComboFlags_None))
+		hollyui::RowScope cableRow(T("Cable"), T("Video connection type"));
+		if (ImGui::BeginCombo("##Cable", value, ImGuiComboFlags_None))
 		{
 			for (int i = 0; i < IM_ARRAYSIZE(cable); i++)
 			{
@@ -262,8 +267,6 @@ void gui_settings_general()
 			}
 			ImGui::EndCombo();
 		}
-        ImGui::SameLine();
-        ShowHelpMarker(T("Video connection type"));
 	}
 
 #if !defined(TARGET_IPHONE)
@@ -378,13 +381,13 @@ void gui_settings_general()
 		}
 	}
 
-	const char *themes[] = { T("Dark"), T("Light"), T("Dreamcast"), T("High Contrast"), T("Nintendo"), T("Aqua Chill") };
+	const char *themes[] = { T("Holly"), T("Light"), T("Dreamcast"), T("High Contrast"), T("Nintendo"), T("Aqua Chill"), T("Classic Dark") };
 	int previousUITheme = config::UITheme;
 	OptionComboBox(T("UI Theme"), config::UITheme, themes, std::size(themes),
 			T("Select the UI color theme."));
 	// Auto-apply theme when selection changes
 	if (previousUITheme != config::UITheme) {
-		applyCurrentTheme();
+		gui_applyStyle();
 	}
 
 	if (OptionCheckbox(T("Hide Legacy Naomi Roms"), config::HideLegacyNaomiRoms,
@@ -875,18 +878,34 @@ static void applySoftTheme()
 // Add the common function before gui_initFonts
 void applyCurrentTheme()
 {
-	if (config::UITheme == 0)
-		applyDarkTheme();
-	else if (config::UITheme == 1)
+	switch (config::UITheme)
+	{
+	case 0:
+		hollyui::applyHollyTheme();
+		return;		// sets its own sizes and palette
+	case 1:
 		applyLightTheme();
-	else if (config::UITheme == 2)
+		break;
+	case 2:
 		applyDreamcastTheme();
-	else if (config::UITheme == 3)
+		break;
+	case 3:
 		applyHighContrastTheme();
-	else if (config::UITheme == 4)
-		applyNintendoTheme();      // Fixed ordering - was High Contrast
-	else if (config::UITheme == 5)
-		applySoftTheme();          // New "Aqua Chill" theme
-	else
+		break;
+	case 4:
+		applyNintendoTheme();
+		break;
+	case 5:
+		applySoftTheme();
+		break;
+	default:
 		applyDarkTheme();
+		break;
+	}
+	ImGuiStyle& style = ImGui::GetStyle();
+	style.TabRounding = 5.0f;
+	style.FrameRounding = 3.0f;
+	style.ItemSpacing = ImVec2(8, 8);		// from 8,4
+	style.ItemInnerSpacing = ImVec2(4, 6);	// from 4,4
+	hollyui::derivePalette();
 }
