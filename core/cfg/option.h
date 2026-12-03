@@ -491,6 +491,8 @@ extern Option<bool> GDB;
 extern Option<int> GDBPort;
 extern Option<bool> GDBWaitForConnection;
 extern Option<bool> UseReios;
+// Fast-forward while a game reads or writes memory-card saves.
+extern Option<bool> FastSaves;
 extern Option<bool> FastGDRomLoad;
 extern Option<bool> RamMod32MB;
 

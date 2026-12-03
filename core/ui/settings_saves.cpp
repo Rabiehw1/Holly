@@ -498,6 +498,11 @@ void gui_settings_saves()
 		ImGui::TextWrapped("%s", status.c_str());
 	}
 
+	header(T("Saving"));
+	OptionCheckbox(T("Fast saves"), config::FastSaves,
+			T("Run at full speed while a game reads or writes its memory card, so long saves such as Shenmue's take seconds. "
+			  "The game is sped up and muted for that moment only."));
+
 	header(T("Memory Cards"));
 	if (cards.empty())
 	{

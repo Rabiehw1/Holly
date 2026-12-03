@@ -212,9 +212,9 @@ void EGLGraphicsContext::swap()
 
 void EGLGraphicsContext::changeSwapInterval()
 {
-	if (!gameSwapIntervalChanged && swapOnVSync == (!settings.input.fastForwardMode && config::VSync))
+	if (!gameSwapIntervalChanged && swapOnVSync == (!fastForwarding() && config::VSync))
 		return;
-	swapOnVSync = (!settings.input.fastForwardMode && config::VSync);
+	swapOnVSync = (!fastForwarding() && config::VSync);
 	gameSwapIntervalChanged = false;
 	currentSwapInterval = 0;
 	if (swapOnVSync)

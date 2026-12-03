@@ -1085,9 +1085,9 @@ void VulkanContext::Present() noexcept
 		}
 		renderDone = false;
 	}
-	if (swapOnVSync == (settings.input.fastForwardMode || !config::VSync))
+	if (swapOnVSync == (fastForwarding() || !config::VSync))
 	{
-		swapOnVSync = (!settings.input.fastForwardMode && config::VSync);
+		swapOnVSync = (!fastForwarding() && config::VSync);
 		resized = true;
 	}
 	if (resized)

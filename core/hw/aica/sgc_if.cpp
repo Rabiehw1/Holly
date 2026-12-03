@@ -1591,7 +1591,7 @@ void AICA_Sample()
 #ifdef LIBRETRO
 	if (settings.aica.muteAudio)
 #else
-	if (settings.input.fastForwardMode || settings.aica.muteAudio)
+	if (fastForwarding() || settings.aica.muteAudio)
 #endif
 		return;
 

@@ -73,7 +73,7 @@ bool DXContext::init(bool keepCurrentWindow)
 	d3dpp.SwapEffect = D3DSWAPEFFECT_DISCARD;
 	d3dpp.BackBufferFormat = D3DFMT_UNKNOWN;
 	d3dpp.EnableAutoDepthStencil = FALSE;						// No need for depth/stencil buffer for the backbuffer
-	swapOnVSync = !settings.input.fastForwardMode && config::VSync;
+	swapOnVSync = !fastForwarding() && config::VSync;
 	if (swapOnVSync)
 		d3dpp.PresentationInterval = D3DPRESENT_INTERVAL_ONE; // Only one supported in Windowed mode
 	else
@@ -139,7 +139,7 @@ void DXContext::Present()
 	else
 	{
 		frameRendered = false;
-		if (swapOnVSync != (!settings.input.fastForwardMode && config::VSync))
+		if (swapOnVSync != (!fastForwarding() && config::VSync))
 		{
 			DEBUG_LOG(RENDERER, "Switch vsync %d", !swapOnVSync);
 			rend_term_renderer();

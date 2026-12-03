@@ -136,9 +136,9 @@ void SDLGLGraphicsContext::swap()
 
 void SDLGLGraphicsContext::changeGLSwapInterval()
 {
-	if (!gameSwapIntervalChanged && swapOnVSync == (!settings.input.fastForwardMode && config::VSync))
+	if (!gameSwapIntervalChanged && swapOnVSync == (!fastForwarding() && config::VSync))
 		return;
-	swapOnVSync = (!settings.input.fastForwardMode && config::VSync);
+	swapOnVSync = (!fastForwarding() && config::VSync);
 	gameSwapIntervalChanged = false;
 	int swapInterval = 0;
 	if (swapOnVSync)

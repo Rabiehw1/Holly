@@ -1441,9 +1441,9 @@ static std::string getFPSNotification()
 			lastFrameCount = MainFrameCount;
 		}
 		if (fps >= 0.f && fps < 9999.f)
-			return strprintf("F:%4.1f%s", fps, settings.input.fastForwardMode ? " >>" : "");
+			return strprintf("F:%4.1f%s", fps, fastForwarding() ? " >>" : "");
 	}
-	return std::string(settings.input.fastForwardMode ? ">>" : "");
+	return std::string(fastForwarding() ? ">>" : "");
 }
 
 void gui_draw_osd()

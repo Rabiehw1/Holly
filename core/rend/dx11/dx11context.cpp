@@ -233,7 +233,7 @@ void DX11Context::Present()
 	if (!frameRendered)
 		return;
 	frameRendered = false;
-	bool swapOnVSync = !settings.input.fastForwardMode && config::VSync;
+	bool swapOnVSync = !fastForwarding() && config::VSync;
 	HRESULT hr;
 	if (!swapchain) {
 		hr = DXGI_ERROR_DEVICE_RESET;

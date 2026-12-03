@@ -188,6 +188,8 @@ struct settings_t
 	struct {
 		KeyboardLayout keyboardLangId = KeyboardLayout::US;
 		bool fastForwardMode;
+		// Emulated time (SH4 cycles) until which saves run fast-forwarded
+		u64 saveTurboUntil;
 		// The following flags are only set for arcade games
 		bool lightgunGame; // or touchscreen
 		bool keyboardGame;
@@ -221,6 +223,10 @@ struct settings_t
 };
 
 extern settings_t settings;
+
+// True while the emulator runs unthrottled: fast-forward chosen by the user,
+// or a game reading or writing memory-card saves (config::FastSaves).
+bool fastForwarding();
 
 #define RAM_SIZE settings.platform.ram_size
 #define RAM_MASK settings.platform.ram_mask

@@ -1,4 +1,5 @@
 #include "maple_devs.h"
+#include "hw/sh4/sh4_sched.h"
 #include "maple_cfg.h"
 #include "maple_helper.h"
 #include "maple_if.h"
@@ -355,6 +356,16 @@ bool vmufs_blankImage(u8 *out, size_t size)
 }
 
 
+
+// Saves on a real VMU crawl: games send one small piece per frame. Run
+// unthrottled while save data moves, until half a second after the last
+// access (emulated time).
+static void speedUpSave()
+{
+	if (config::FastSaves && !settings.network.online && !settings.naomi.multiboard)
+		settings.input.saveTurboUntil = sh4_sched_now64() + SH4_MAIN_CLOCK / 2;
+}
+
 struct maple_sega_vmu: maple_base
 {
 	FILE *file = nullptr;
@@ -614,6 +625,7 @@ struct maple_sega_vmu: maple_base
 				{
 				case MFID_1_Storage:
 					{
+						speedUpSave();
 						w32(MFID_1_Storage);
 						u32 xo=r32();
 						u32 Block = (SWAP32(xo))&0xffff;
@@ -691,6 +703,7 @@ struct maple_sega_vmu: maple_base
 				{
 					case MFID_1_Storage:
 					{
+						speedUpSave();
 						u32 bph=r32();
 						u32 Block = (SWAP32(bph))&0xffff;
 						u32 Phase = ((SWAP32(bph))>>16)&0xff;

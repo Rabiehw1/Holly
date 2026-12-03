@@ -691,6 +691,7 @@ void Emulator::loadGame(const char *path, LoadProgress *progress)
 		loadGameSpecificSettings();
 		NetworkHandshake::init();
 		settings.input.fastForwardMode = false;
+		settings.input.saveTurboUntil = 0;
 		EventManager::event(Event::Start);
 		if (!settings.content.path.empty())
 		{
@@ -763,6 +764,7 @@ void Emulator::unloadGame()
 	try {
 		stop();
 	} catch (...) { }
+	settings.input.saveTurboUntil = 0;
 	if (state == Loaded || state == Error)
 	{
 #ifndef LIBRETRO
@@ -1160,3 +1162,11 @@ void Emulator::diskChange()
 }
 
 Emulator emu;
+
+bool fastForwarding()
+{
+	if (settings.input.fastForwardMode)
+		return true;
+	const u64 until = settings.input.saveTurboUntil;
+	return until != 0 && sh4_sched_now64() < until;
+}
