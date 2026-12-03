@@ -279,29 +279,83 @@ void closeSettings()
 	SaveSettings();
 }
 
-// Header bar: the Holly mark and name, the version, per-game settings and the
-// button that leaves the settings.
+// Colour stops for the overhead sky, the bright band above the horizon,
+// and the haze below it. The darkest part sits behind the navigation.
+static void drawTwilight(ImDrawList *dl, ImVec2 origin, float width, float height)
+{
+	struct SkyStop { float x; ImU32 zenith, glow, haze; };
+	static constexpr SkyStop sky[] = {
+		{ 0.f,  IM_COL32(39, 9, 52, 255),   IM_COL32(66, 13, 76, 255),    IM_COL32(76, 20, 86, 255) },
+		{ .32f, IM_COL32(54, 12, 75, 255),  IM_COL32(92, 20, 112, 255),   IM_COL32(123, 32, 134, 255) },
+		{ .62f, IM_COL32(76, 21, 127, 255), IM_COL32(155, 44, 196, 255),  IM_COL32(209, 70, 191, 255) },
+		{ .82f, IM_COL32(104, 29, 167, 255), IM_COL32(200, 61, 217, 255), IM_COL32(249, 112, 177, 255) },
+		{ 1.f,  IM_COL32(89, 26, 163, 255), IM_COL32(154, 60, 224, 255),  IM_COL32(216, 97, 209, 255) },
+	};
+	const float glowY = origin.y + height * .58f;
+	for (unsigned i = 1; i < std::size(sky); ++i)
+	{
+		const auto& a = sky[i - 1];
+		const auto& b = sky[i];
+		const float x0 = origin.x + a.x * width;
+		const float x1 = origin.x + b.x * width;
+		dl->AddRectFilledMultiColor(ImVec2(x0, origin.y), ImVec2(x1, glowY),
+				a.zenith, b.zenith, b.glow, a.glow);
+		dl->AddRectFilledMultiColor(ImVec2(x0, glowY), ImVec2(x1, origin.y + height),
+				a.glow, b.glow, b.haze, a.haze);
+	}
+	constexpr unsigned knots = 11;
+	static constexpr float distant[knots] = { .99f,.95f,.98f,.83f,.92f,.78f,.84f,.61f,.78f,.69f,.76f };
+	static constexpr float near[knots] = { 1.f,.99f,.96f,.98f,.91f,.98f,.89f,.84f,.94f,.85f,.81f };
+	auto ridge = [&](const float (&y)[knots], ImU32 color) {
+		// Fade the silhouette across one framebuffer pixel. Both bands share
+		// vertices so there is no double blending at segment boundaries.
+		const float feather = 1.f / std::max(ImGui::GetIO().DisplayFramebufferScale.y, 0.01f);
+		const ImU32 clear = color & ~IM_COL32_A_MASK;
+		constexpr unsigned subdivisions = 16;
+		constexpr unsigned steps = (knots - 1) * subdivisions;
+		const ImVec2 uv = ImGui::GetFontTexUvWhitePixel();
+		dl->PrimReserve(steps * 12, (steps + 1) * 3);
+		const unsigned base = dl->_VtxCurrentIdx;
+		for (unsigned n = 0; n <= steps; ++n)
+		{
+			const unsigned k = std::min(n / subdivisions, knots - 2);
+			float t = float(n - k * subdivisions) / subdivisions;
+			t = t * t * (3.f - 2.f * t);
+			const float x = origin.x + width * n / steps;
+			const float edge = origin.y + height * (y[k] + (y[k + 1] - y[k]) * t);
+			dl->PrimWriteVtx(ImVec2(x, edge - feather), uv, clear);
+			dl->PrimWriteVtx(ImVec2(x, edge), uv, color);
+			dl->PrimWriteVtx(ImVec2(x, origin.y + height), uv, color);
+			if (n == steps)
+				break;
+			const unsigned v = base + 3 * n;
+			for (unsigned offset : { 0u, 3u, 1u, 1u, 3u, 4u, 1u, 4u, 2u, 2u, 4u, 5u })
+				dl->PrimWriteIdx(static_cast<ImDrawIdx>(v + offset));
+		}
+	};
+	ridge(distant, IM_COL32(69, 19, 112, 215));
+	ridge(near, IM_COL32(47, 13, 71, 255));
+}
+
 void drawHeader(float height)
 {
 	const hollyui::Palette& p = hollyui::palette();
 	ImDrawList *dl = ImGui::GetWindowDrawList();
 	const ImVec2 origin = ImGui::GetCursorScreenPos();
 	const float width = ImGui::GetContentRegionAvail().x;
-	dl->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height), ImGui::GetColorU32(p.header));
-	dl->AddRectFilled(ImVec2(origin.x, origin.y + height - uiScaled(2)), ImVec2(origin.x + width, origin.y + height),
-			ImGui::GetColorU32(p.accent));
+	if (config::UITheme == 0)
+		drawTwilight(dl, origin, width, height);
+	else
+		dl->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height), ImGui::GetColorU32(p.header));
 
-	const float pad = uiScaled(24);
-	const float logo = uiScaled(40);
-	hollyui::drawLogo(dl, ImVec2(origin.x + pad, origin.y + (height - logo) * 0.5f), logo);
+	const float pad = uiScaled(18);
+	const float logo = uiScaled(38);
+	hollyui::drawLogo(dl, ImVec2(origin.x + pad, origin.y + (height - logo) * .5f), logo);
 	const float fontSize = ImGui::GetFontSize();
-	const float nameSize = fontSize * 1.35f;
-	const float tagSize = fontSize * 0.72f;
-	const float textX = origin.x + pad + logo + uiScaled(14);
-	const float textY = origin.y + (height - nameSize - tagSize - uiScaled(2)) * 0.5f;
-	dl->AddText(boldFont, nameSize, ImVec2(textX, textY), ImGui::GetColorU32(p.text), "Holly");
-	dl->AddText(ImGui::GetFont(), tagSize, ImVec2(textX, textY + nameSize + uiScaled(2)),
-			ImGui::GetColorU32(p.textDim), T("SETTINGS"));
+	const float nameSize = fontSize * 1.65f;
+	const float textX = origin.x + pad + logo + uiScaled(8);
+	dl->AddText(boldFont, nameSize, ImVec2(textX, origin.y + (height - nameSize) * .5f),
+			ImGui::GetColorU32(p.text), "Holly");
 
 	// Right-hand side, laid out from the right edge
 	const char *doneLabel = game_started ? T("Back to game") : T("Done");
@@ -338,19 +392,27 @@ void drawHeader(float height)
 		}
 	}
 
-	// Version chip
-	const std::string version = std::string("Dreamcast \xC2\xB7 ") + GIT_VERSION;
-	const float chipSize = fontSize * 0.8f;
-	const ImVec2 vs = ImGui::GetFont()->CalcTextSizeA(chipSize, FLT_MAX, 0.f, version.c_str());
-	const float chipW = vs.x + uiScaled(24);
-	const float chipH = vs.y + uiScaled(12);
-	x -= chipW + uiScaled(16);
-	if (x > textX + uiScaled(140))
+	// Reserve space for the exit and per-game actions before laying out tabs.
+	const float navX = textX + boldFont->CalcTextSizeA(nameSize, FLT_MAX, 0.f, "Holly").x + pad;
+	const char *library = T("Library");
+	const char *saves = "VMU";
+	const char *settingsLabel = T("Settings");
+	const float navWidth = ImGui::CalcTextSize(library).x + ImGui::CalcTextSize(saves).x
+			+ ImGui::CalcTextSize(settingsLabel).x + uiScaled(150);
+	if (navX + navWidth < x)
 	{
-		const ImVec2 cmin(x, origin.y + (height - chipH) * 0.5f);
-		dl->AddRect(cmin, ImVec2(cmin.x + chipW, cmin.y + chipH), ImGui::GetColorU32(p.controlBorder), chipH * 0.5f);
-		dl->AddText(ImGui::GetFont(), chipSize, ImVec2(cmin.x + uiScaled(12), cmin.y + uiScaled(6)),
-				ImGui::GetColorU32(p.textDim), version.c_str());
+		ImGui::SetCursorScreenPos(ImVec2(navX, y));
+		{
+			DisabledScope disabled(game_started);
+			if (hollyui::quietButton(library))
+				closeSettings();
+		}
+		ImGui::SameLine(0, uiScaled(8));
+		if (hollyui::quietButton(saves))
+			currentSection = 2;
+		ImGui::SameLine(0, uiScaled(8));
+		if (hollyui::accentButton(settingsLabel))
+			currentSection = 0;
 	}
 	ImGui::SetCursorScreenPos(origin);
 	ImGui::Dummy(ImVec2(width, height));
@@ -364,9 +426,9 @@ bool navItem(const Section& section, bool selected, bool iconOnly)
 	const float w = ImGui::GetContentRegionAvail().x;
 	const ImVec2 pos = ImGui::GetCursorScreenPos();
 	ImGui::PushID(section.name);
-	const bool pressed = ImGui::InvisibleButton("##nav", ImVec2(w, h));
+	const bool pressed = ImGui::InvisibleButton("##nav", ImVec2(w, h), ImGuiButtonFlags_EnableNav);
 	const bool hovered = ImGui::IsItemHovered();
-	ImGui::RenderNavCursor(ImRect(pos, ImVec2(pos.x + w, pos.y + h)), ImGui::GetItemID());
+	const ImGuiID navId = ImGui::GetItemID();
 	ImGui::PopID();
 
 	ImDrawList *dl = ImGui::GetWindowDrawList();
@@ -377,11 +439,15 @@ bool navItem(const Section& section, bool selected, bool iconOnly)
 	const float fontSize = ImGui::GetFontSize();
 	const float iconX = iconOnly ? pos.x + (w - fontSize) * 0.5f : pos.x + uiScaled(14);
 	const float textY = pos.y + (h - fontSize) * 0.5f;
-	dl->AddText(ImGui::GetFont(), fontSize, ImVec2(iconX, textY),
+	if (selected)
+		dl->AddRectFilled(pos, ImVec2(pos.x + uiScaled(4), pos.y + h), ImGui::GetColorU32(p.accent), uiScaled(2));
+	if (iconOnly)
+		dl->AddText(ImGui::GetFont(), fontSize, ImVec2(iconX, textY),
 			ImGui::GetColorU32(selected ? p.accent : p.textDim), section.icon);
 	if (!iconOnly)
-		dl->AddText(selected ? boldFont : ImGui::GetFont(), fontSize, ImVec2(pos.x + uiScaled(44), textY),
+		dl->AddText(selected ? boldFont : ImGui::GetFont(), fontSize, ImVec2(pos.x + uiScaled(16), textY),
 				ImGui::GetColorU32(selected ? p.text : p.textDim), T(section.name));
+	ImGui::RenderNavCursor(ImRect(pos, ImVec2(pos.x + w, pos.y + h)), navId);
 	return pressed;
 }
 
@@ -404,7 +470,14 @@ void gui_display_settings()
 	ImGui::Begin(T("Settings"), nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
 			| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 
-	drawHeader(uiScaled(76));
+	// Keep category labels legible at desktop viewing distance. The compact
+	// layout keeps the configured font size on smaller windows.
+	const float width = ImGui::GetContentRegionAvail().x;
+	const float fontScale = std::clamp(width / uiScaled(850.f), 1.f, 1.5f);
+	ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * fontScale);
+	drawHeader(uiScaled(68));
+	const float gutter = uiScaled(12);
+	ImGui::SetCursorPos(ImVec2(gutter, ImGui::GetCursorPosY() + gutter));
 
 	const std::vector<Section>& list = sections();
 	if (currentSection < 0 || currentSection >= (int)list.size())
@@ -413,38 +486,42 @@ void gui_display_settings()
 	// Navigation column; icons only on narrow screens
 	const float totalW = ImGui::GetContentRegionAvail().x;
 	const bool iconOnly = totalW < uiScaled(720);
-	const float navW = iconOnly ? uiScaled(72) : uiScaled(230);
+	const float navW = iconOnly ? uiScaled(72) : uiScaled(195);
+	const bool showHints = ImGui::GetContentRegionAvail().y > uiScaled(360);
+	const float footer = showHints ? ImGui::GetFrameHeight() + 2 * gutter : gutter;
 	{
 		ImguiStyleColor c(ImGuiCol_ChildBg, p.sidebar);
 		ImguiStyleVar v(ImGuiStyleVar_WindowPadding, ScaledVec2(14, 20));
 		ImguiStyleVar v1(ImGuiStyleVar_ItemSpacing, ScaledVec2(0, 4));
-		ImguiStyleVar v2(ImGuiStyleVar_ChildRounding, 0.f);
-		ImGui::BeginChild("##nav", ImVec2(navW, 0), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened);
+		ImguiStyleVar v2(ImGuiStyleVar_ChildRounding, uiScaled(14));
+		ImGui::BeginChild("##nav", ImVec2(navW, -footer), ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened);
+		if (!iconOnly)
+			hollyui::pageTitle(T("Settings"), nullptr);
 		for (int i = 0; i < (int)list.size(); i++)
 			if (navItem(list[i], i == currentSection, iconOnly))
 				currentSection = i;
 		ImGui::EndChild();
 	}
-	ImGui::SameLine(0, 0);
+	ImGui::SameLine(0, gutter);
 
 	// The page
 	{
 		ImguiStyleVar v(ImGuiStyleVar_WindowPadding, iconOnly ? ScaledVec2(16, 20) : ScaledVec2(40, 28));
 		ImguiStyleVar v1(ImGuiStyleVar_ItemSpacing, ScaledVec2(10, 10));
-		ImGui::BeginChild("##page", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened,
+		ImguiStyleColor panel(ImGuiCol_ChildBg, p.sidebar);
+		ImGui::BeginChild("##page", ImVec2(-gutter, -footer), ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened,
 				ImGuiWindowFlags_DragScrolling);
-		const float maxW = uiScaled(1000);
 		const float avail = ImGui::GetContentRegionAvail().x;
-		ImGui::PushItemWidth(std::min(avail, maxW) * 0.6f);
+		ImGui::PushItemWidth(avail * 0.6f);
 		ImGui::BeginGroup();
 		ImGui::PushID(currentSection);
 		{
-			// Limit the width of everything on the page
+			// Keep per-page widget IDs and scroll state independent.
 			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImGui::GetStyle().FramePadding);
-			ImGui::BeginChild("##content", ImVec2(std::min(avail, maxW), 0),
+			ImGui::BeginChild("##content", ImVec2(avail, 0),
 					ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
 			const Section& section = list[currentSection];
-			hollyui::pageTitle(T(section.name), T(section.subtitle));
+			hollyui::pageTitle(T(section.name), nullptr);
 			section.draw();
 			ImGui::Dummy(ScaledVec2(0, 24));
 			ImGui::EndChild();
@@ -457,5 +534,35 @@ void gui_display_settings()
 		windowDragScroll();
 		ImGui::EndChild();
 	}
+	if (showHints)
+	{
+		const char *select = T("Select");
+		const char *back = T("Back");
+		const float h = ImGui::GetFrameHeight();
+		const float gap = uiScaled(8);
+		const float width = 2 * h + 5 * gap + ImGui::CalcTextSize(select).x + ImGui::CalcTextSize(back).x;
+		const ImVec2 pos = ImGui::GetWindowPos();
+		const ImVec2 size = ImGui::GetWindowSize();
+		const ImVec2 end(pos.x + size.x, pos.y + size.y);
+		float x = end.x - width - gutter;
+		const float y = end.y - footer * .5f;
+		auto hint = [&](const char *key, const char *label) {
+			auto *dl = ImGui::GetWindowDrawList();
+			dl->AddCircleFilled(ImVec2(x + h * .5f, y), h * .45f, ImGui::GetColorU32(p.accent));
+			const ImVec2 keySize = ImGui::CalcTextSize(key);
+			dl->AddText(ImVec2(x + (h - keySize.x) * .5f, y - keySize.y * .5f), ImGui::GetColorU32(p.onAccent), key);
+			x += h + gap;
+			dl->AddText(ImVec2(x, y - ImGui::GetFontSize() * .5f), ImGui::GetColorU32(p.text), label);
+			x += ImGui::CalcTextSize(label).x + 3 * gap;
+		};
+		hint("A", select);
+		hint("B", back);
+	}
+	// Let open pickers, input widgets and modal dialogs handle cancel first.
+	if (gui_state == GuiState::Settings && !ImGui::IsAnyItemActive()
+			&& !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup)
+			&& ImGui::Shortcut(ImGuiKey_GamepadFaceRight))
+		closeSettings();
+	ImGui::PopFont();
 	ImGui::End();
 }

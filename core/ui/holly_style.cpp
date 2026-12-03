@@ -54,20 +54,20 @@ const Palette& palette()
 void applyHollyTheme()
 {
 	Palette& p = current;
-	p.bg = rgb(0x0C0C24);
-	p.header = rgb(0x10102E);
-	p.sidebar = rgb(0x0E0E2A);
-	p.card = rgb(0x131336);
-	p.cardBorder = rgb(0x23234F);
-	p.control = rgb(0x0E0E2C);
-	p.controlBorder = rgb(0x303066);
-	p.text = rgb(0xECEDFA);
-	p.textDim = rgb(0xA3A4C8);
-	p.accent = rgb(0xC8F26B);
-	p.accentText = rgb(0xD8F79A);
-	p.onAccent = rgb(0x18210A);
-	p.navActive = rgb(0x1E1E52);
-	p.toggleOff = rgb(0x282858);
+	p.bg = rgb(0x270C38);
+	p.header = rgb(0x451748);
+	p.sidebar = rgb(0x220D30);
+	p.card = rgb(0x351A43);
+	p.cardBorder = rgb(0x533057);
+	p.control = rgb(0x2C1638);
+	p.controlBorder = rgb(0x69476D);
+	p.text = rgb(0xFFF5F0);
+	p.textDim = rgb(0xD3BBDD);
+	p.accent = rgb(0xFF757F);
+	p.accentText = rgb(0xD7A9EB);
+	p.onAccent = rgb(0x310F24);
+	p.navActive = rgb(0x66355B);
+	p.toggleOff = rgb(0x61516B);
 
 	ImGuiStyle& style = ImGui::GetStyle();
 	style = ImGuiStyle{};
@@ -81,42 +81,42 @@ void applyHollyTheme()
 	c[ImGuiCol_Border] = p.cardBorder;
 	c[ImGuiCol_BorderShadow] = ImVec4(0, 0, 0, 0);
 	c[ImGuiCol_FrameBg] = p.control;
-	c[ImGuiCol_FrameBgHovered] = rgb(0x1A1A44);
-	c[ImGuiCol_FrameBgActive] = rgb(0x222258);
+	c[ImGuiCol_FrameBgHovered] = rgb(0x48254D);
+	c[ImGuiCol_FrameBgActive] = rgb(0x623459);
 	c[ImGuiCol_TitleBg] = p.header;
 	c[ImGuiCol_TitleBgActive] = p.header;
 	c[ImGuiCol_TitleBgCollapsed] = p.header;
 	c[ImGuiCol_MenuBarBg] = p.header;
 	c[ImGuiCol_ScrollbarBg] = ImVec4(0, 0, 0, 0);
-	c[ImGuiCol_ScrollbarGrab] = rgb(0x2A2A5C);
-	c[ImGuiCol_ScrollbarGrabHovered] = rgb(0x34346E);
-	c[ImGuiCol_ScrollbarGrabActive] = rgb(0x3E3E80);
+	c[ImGuiCol_ScrollbarGrab] = rgb(0x553054);
+	c[ImGuiCol_ScrollbarGrabHovered] = rgb(0x69436A);
+	c[ImGuiCol_ScrollbarGrabActive] = rgb(0x885374);
 	c[ImGuiCol_CheckMark] = p.accent;
 	c[ImGuiCol_SliderGrab] = p.accent;
 	c[ImGuiCol_SliderGrabActive] = p.accentText;
 	c[ImGuiCol_Button] = p.navActive;
-	c[ImGuiCol_ButtonHovered] = rgb(0x2A2A66);
-	c[ImGuiCol_ButtonActive] = rgb(0x34347A);
+	c[ImGuiCol_ButtonHovered] = rgb(0x70415F);
+	c[ImGuiCol_ButtonActive] = rgb(0x844F70);
 	c[ImGuiCol_Header] = p.navActive;
-	c[ImGuiCol_HeaderHovered] = rgb(0x26265E);
-	c[ImGuiCol_HeaderActive] = rgb(0x2E2E70);
+	c[ImGuiCol_HeaderHovered] = rgb(0x562948);
+	c[ImGuiCol_HeaderActive] = rgb(0x723451);
 	c[ImGuiCol_Separator] = p.cardBorder;
-	c[ImGuiCol_SeparatorHovered] = rgb(0x34346E);
+	c[ImGuiCol_SeparatorHovered] = rgb(0x69436A);
 	c[ImGuiCol_SeparatorActive] = p.accent;
 	c[ImGuiCol_ResizeGrip] = ImVec4(0, 0, 0, 0);
-	c[ImGuiCol_ResizeGripHovered] = rgb(0x34346E);
+	c[ImGuiCol_ResizeGripHovered] = rgb(0x69436A);
 	c[ImGuiCol_ResizeGripActive] = p.accent;
 	c[ImGuiCol_Tab] = p.header;
-	c[ImGuiCol_TabHovered] = rgb(0x26265E);
+	c[ImGuiCol_TabHovered] = rgb(0x562948);
 	c[ImGuiCol_TabSelected] = p.navActive;
 	c[ImGuiCol_TabSelectedOverline] = p.accent;
 	c[ImGuiCol_TabDimmed] = p.header;
 	c[ImGuiCol_TabDimmedSelected] = p.navActive;
 	c[ImGuiCol_PlotLines] = p.accent;
 	c[ImGuiCol_PlotHistogram] = p.accent;
-	c[ImGuiCol_TableHeaderBg] = rgb(0x16163E);
-	c[ImGuiCol_TableBorderStrong] = rgb(0x2A2A5C);
-	c[ImGuiCol_TableBorderLight] = rgb(0x20204A);
+	c[ImGuiCol_TableHeaderBg] = rgb(0x352038);
+	c[ImGuiCol_TableBorderStrong] = rgb(0x553054);
+	c[ImGuiCol_TableBorderLight] = rgb(0x492549);
 	c[ImGuiCol_TableRowBg] = ImVec4(0, 0, 0, 0);
 	c[ImGuiCol_TableRowBgAlt] = ImVec4(1, 1, 1, 0.03f);
 	c[ImGuiCol_TextSelectedBg] = ImVec4(p.accent.x, p.accent.y, p.accent.z, 0.30f);
@@ -174,14 +174,9 @@ void sectionTitle(const char *title)
 {
 	const Palette& p = current;
 	ImGui::Dummy(ImVec2(0, uiScaled(8)));
-	// Upper-case ASCII letters only, so other scripts are left as written
-	std::string s(title, ImGui::FindRenderedTextEnd(title));
-	for (char& ch : s)
-		if (ch >= 'a' && ch <= 'z')
-			ch -= 32;
-	ImGui::PushFont(boldFont, ImGui::GetFontSize() * 0.82f);
+	ImGui::PushFont(boldFont, ImGui::GetFontSize() * 1.18f);
 	ImguiStyleColor _(ImGuiCol_Text, p.accentText);
-	ImGui::TextUnformatted(s.c_str());
+	ImGui::TextUnformatted(title, ImGui::FindRenderedTextEnd(title));
 	ImGui::PopFont();
 }
 
@@ -207,7 +202,7 @@ bool toggleSwitch(const char *id, bool *value)
 	const float h = uiScaled(26.f);
 	const float w = uiScaled(46.f);
 	const ImVec2 pos = ImGui::GetCursorScreenPos();
-	const bool pressed = ImGui::InvisibleButton(id, ImVec2(w, h));
+	const bool pressed = ImGui::InvisibleButton(id, ImVec2(w, h), ImGuiButtonFlags_EnableNav);
 	const ImGuiID itemId = ImGui::GetItemID();
 	if (pressed)
 		*value = !*value;
@@ -220,7 +215,7 @@ bool toggleSwitch(const char *id, bool *value)
 	dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + h), col(track), h * 0.5f);
 	const float r = h * 0.5f - uiScaled(3.f);
 	const float cx = *value ? pos.x + w - h * 0.5f : pos.x + h * 0.5f;
-	dl->AddCircleFilled(ImVec2(cx, pos.y + h * 0.5f), r, col(*value ? p.onAccent : p.textDim));
+	dl->AddCircleFilled(ImVec2(cx, pos.y + h * 0.5f), r, col(*value ? p.text : p.textDim));
 	ImGui::RenderNavCursor(ImRect(pos, ImVec2(pos.x + w, pos.y + h)), itemId);
 	return pressed;
 }
@@ -248,7 +243,8 @@ Row beginRow(const char *label, const char *description, float controlWidth, flo
 	ImFont *regular = ImGui::GetFont();
 	const ImVec2 labelSize = boldFont->CalcTextSizeA(fontSize, FLT_MAX, textWidth, label, labelEnd);
 	ImVec2 descSize(0, 0);
-	const bool hasDesc = description != nullptr && description[0] != '\0';
+	const bool hasHint = description != nullptr && description[0] != '\0';
+	const bool hasDesc = hasHint && config::UITheme != 0;
 	if (hasDesc)
 		descSize = regular->CalcTextSizeA(smallSize, FLT_MAX, textWidth, description);
 	const float textHeight = labelSize.y + (hasDesc ? uiScaled(3.f) + descSize.y : 0.f);
@@ -266,12 +262,23 @@ Row beginRow(const char *label, const char *description, float controlWidth, flo
 		dl->AddText(regular, smallSize, ImVec2(textPos.x, textPos.y + labelSize.y + uiScaled(3.f)),
 				col(p.textDim), description, nullptr, textWidth);
 
+	if (hasHint && !hasDesc && ImGui::IsWindowHovered() &&
+			ImGui::IsMouseHoveringRect(row.pos, ImVec2(max.x - padX - controlWidth, max.y)))
+		ImGui::SetTooltip("%s", description);
+
 	ImGui::SetCursorScreenPos(ImVec2(max.x - padX - controlWidth, row.pos.y + (row.height - controlHeight) * 0.5f));
 	return row;
 }
 
 void endRow(const Row& row)
 {
+	ImGuiContext& g = *ImGui::GetCurrentContext();
+	if (g.NavCursorVisible && g.NavId && g.NavWindow == ImGui::GetCurrentWindow())
+	{
+		ImRect bounds(row.pos, ImVec2(row.pos.x + row.width, row.pos.y + row.height));
+		if (bounds.Contains(ImGui::WindowRectRelToAbs(g.NavWindow, g.NavWindow->NavRectRel[g.NavLayer]).GetCenter()))
+			ImGui::GetWindowDrawList()->AddRect(bounds.Min, bounds.Max, col(current.accent), uiScaled(12), 0, uiScaled(2));
+	}
 	ImGui::SetCursorScreenPos(row.pos);
 	ImGui::Dummy(ImVec2(row.width, row.height));
 }
@@ -321,17 +328,10 @@ bool quietButton(const char *label, const ImVec2& size)
 
 void drawLogo(ImDrawList *dl, const ImVec2& pos, float size)
 {
-	const Palette& p = current;
-	const float s = size / 40.f;
-	auto at = [&](float x, float y) { return ImVec2(pos.x + x * s, pos.y + y * s); };
-	dl->AddRectFilled(at(1, 1), at(39, 39), col(p.navActive), 11.f * s);
-	dl->AddRect(at(1, 1), at(39, 39), col(mix(p.navActive, p.accent, 0.35f)), 11.f * s, 0, 1.f * s);
-	// swirl: a quarter-arc sweeping up from the berries
-	dl->PathArcTo(at(21, 25), 9.f * s, IM_PI * 0.95f, IM_PI * 1.85f, 16);
-	dl->PathStroke(col(p.accent), 0, 2.4f * s);
-	dl->AddCircleFilled(at(15, 27), 3.f * s, col(p.accent));
-	dl->AddCircleFilled(at(21, 28.5f), 2.4f * s, col(p.accentText));
-	dl->AddCircleFilled(at(18.5f, 22.5f), 2.f * s, col(mix(p.accent, p.bg, 0.35f)));
+	const ImVec2 center(pos.x + size * .5f, pos.y + size * .5f);
+	// The spindle hole opens into a narrow radial cut at two o'clock.
+	dl->PathArcTo(center, size * .30f, -IM_PI * .18f, IM_PI * 1.72f, 48);
+	dl->PathStroke(IM_COL32(255, 117, 127, 255), 0, size * .30f);
 }
 
 }

@@ -16,7 +16,7 @@
     You should have received a copy of the GNU General Public License
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Holly's look: the Indigo and Lime palette and the widgets the settings
+// Holly's look: the After Hours palette and the widgets the settings
 // screen is built from (section titles, setting rows, switches).
 #pragma once
 #include "imgui.h"
@@ -45,12 +45,12 @@ struct Palette
 };
 
 const Palette& palette();
-// Applies the Indigo and Lime theme to the current ImGui style.
+// Applies the After Hours theme to the current ImGui style.
 void applyHollyTheme();
 // Recomputes the palette from the current ImGui colours (non-Holly themes).
 void derivePalette();
 
-// A section title: small, upper case, in the accent colour.
+// A section title: in the secondary accent colour.
 void sectionTitle(const char *title);
 // A large page title with an optional line under it.
 void pageTitle(const char *title, const char *subtitle);
@@ -87,7 +87,7 @@ float rowControlWidth();
 bool accentButton(const char *label, const ImVec2& size = ImVec2(0, 0));
 bool quietButton(const char *label, const ImVec2& size = ImVec2(0, 0));
 
-// The Holly mark: berries under a swirl, drawn at the given position.
+// The Holly mark: a coral disc with a radial cut, drawn at the given position.
 void drawLogo(ImDrawList *drawList, const ImVec2& pos, float size);
 
 }

@@ -27,6 +27,70 @@ enum RenderAPI {
 	DirectX11
 };
 
+namespace {
+struct Choice {
+	int value;
+	const char *label;
+	bool enabled;
+	const char *hint;
+};
+
+// On a wide display the choices sit alongside their label. On smaller
+// screens let them wrap below it, including when a translation is longer.
+void choiceRow(const char *label, int& value, const Choice *choices, int count)
+{
+	const auto& palette = hollyui::palette();
+	const float gap = uiScaled(4);
+	const float pad = uiScaled(10);
+	const float h = ImGui::GetFrameHeight();
+	const float width = ImGui::GetContentRegionAvail().x;
+	const float usable = std::max(1.f, width - 2 * pad);
+	float total = 0.f;
+	auto buttonWidth = [&](const Choice& c) {
+		return std::min(usable, ImGui::CalcTextSize(c.label).x + pad * 2);
+	};
+	for (int i = 0; i < count; ++i)
+		total += buttonWidth(choices[i]) + (i ? gap : 0);
+	const bool inlineLabel = total + ImGui::CalcTextSize(label).x + pad < usable;
+	const ImVec2 origin = ImGui::GetCursorScreenPos();
+	ImGui::PushID(label);
+	ImGui::GetWindowDrawList()->ChannelsSplit(2);
+	ImGui::GetWindowDrawList()->ChannelsSetCurrent(1);
+	ImGui::SetCursorScreenPos(ImVec2(origin.x + pad, origin.y + pad + ImGui::GetStyle().FramePadding.y));
+	ImGui::TextUnformatted(label);
+	float x = inlineLabel ? usable - total : 0.f;
+	float y = origin.y + pad + (inlineLabel ? 0.f : h + gap);
+	for (int i = 0; i < count; ++i)
+	{
+		const Choice& c = choices[i];
+		const float w = buttonWidth(c);
+		if (i && x + w > usable + .5f) {
+			x = 0;
+			y += h + gap;
+		}
+		ImGui::SetCursorScreenPos(ImVec2(origin.x + pad + x, y));
+		DisabledScope disabled(!c.enabled);
+		const bool selected = value == c.value;
+		ImguiStyleColor bg(ImGuiCol_Button, selected ? palette.accent : palette.control);
+		ImguiStyleColor fg(ImGuiCol_Text, selected ? palette.onAccent : palette.text);
+		ImguiStyleVar rounding(ImGuiStyleVar_FrameRounding, h * .5f);
+		if (ImGui::Button(c.label, ImVec2(w, h)))
+			value = c.value;
+		if (c.hint)
+			ImGui::SetItemTooltip("%s", c.hint);
+		x += w + gap;
+	}
+	const float height = y + h + pad - origin.y;
+	ImGui::GetWindowDrawList()->ChannelsSetCurrent(0);
+	ImGui::GetWindowDrawList()->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height),
+			ImGui::GetColorU32(palette.card), uiScaled(12));
+	ImGui::GetWindowDrawList()->ChannelsMerge();
+	ImGui::SetCursorScreenPos(origin);
+	ImGui::Dummy(ImVec2(width, height));
+	ImGui::PopID();
+}
+}
+
 void gui_settings_video()
 {
 	int renderApi;
@@ -64,75 +128,35 @@ void gui_settings_video()
 		break;
 	}
 
-	constexpr int apiCount = 0
-		#ifdef USE_VULKAN
-			+ 1
-		#endif
-		#ifdef USE_DX9
-			+ 1
-		#endif
-		#ifdef USE_OPENGL
-			+ 1
-		#endif
-		#ifdef USE_DX11
-			+ 1
-		#endif
-			;
-
-    float innerSpacing = ImGui::GetStyle().ItemInnerSpacing.x;
-	if (apiCount > 1)
-	{
-		header(T("Graphics API"));
-		{
-			ImGui::Columns(apiCount, "renderApi", false);
+	const float innerSpacing = ImGui::GetStyle().ItemInnerSpacing.x;
+	const Choice apis[] = {
 #ifdef USE_OPENGL
-			ImGui::RadioButton("OpenGL", &renderApi, OpenGL);
-			ImGui::NextColumn();
+		{ OpenGL, "OpenGL", true, nullptr },
 #endif
 #ifdef USE_VULKAN
 #ifdef __APPLE__
-			ImGui::RadioButton("Vulkan (Metal)", &renderApi, Vulkan);
-			ImGui::SameLine(0, innerSpacing);
-			ShowHelpMarker(T("MoltenVK: An implementation of Vulkan that runs on Apple's Metal graphics framework"));
+		{ Vulkan, "Vulkan (Metal)", true, T("MoltenVK: An implementation of Vulkan that runs on Apple's Metal graphics framework") },
 #else
-			ImGui::RadioButton("Vulkan", &renderApi, Vulkan);
-#endif // __APPLE__
-			ImGui::NextColumn();
+		{ Vulkan, "Vulkan", true, nullptr },
+#endif
 #endif
 #ifdef USE_DX9
-			{
-				DisabledScope _(settings.platform.isNaomi2());
-				ImGui::RadioButton("DirectX 9", &renderApi, DirectX9);
-				ImGui::NextColumn();
-			}
+		{ DirectX9, "DirectX 9", !settings.platform.isNaomi2(), nullptr },
 #endif
 #ifdef USE_DX11
-			ImGui::RadioButton("DirectX 11", &renderApi, DirectX11);
-			ImGui::NextColumn();
+		{ DirectX11, "DirectX 11", true, nullptr },
 #endif
-			ImGui::Columns(1, nullptr, false);
-    	}
-    }
-    header(T("Transparent Sorting"));
-    {
-		const bool has_per_pixel = GraphicsContext::Instance()->hasPerPixel();
-    	int renderer = perPixel ? 2 : config::PerStripSorting ? 1 : 0;
-    	ImGui::Columns(has_per_pixel ? 3 : 2, "renderers", false);
-    	ImGui::RadioButton(T("Per Triangle"), &renderer, 0);
-        ImGui::SameLine();
-        ShowHelpMarker(T("Sort transparent polygons per triangle. Fast but may produce graphical glitches"));
-    	ImGui::NextColumn();
-    	ImGui::RadioButton(T("Per Strip"), &renderer, 1);
-        ImGui::SameLine();
-        ShowHelpMarker(T("Sort transparent polygons per strip. Faster but may produce graphical glitches"));
-        if (has_per_pixel)
-        {
-        	ImGui::NextColumn();
-        	ImGui::RadioButton(T("Per Pixel"), &renderer, 2);
-        	ImGui::SameLine();
-        	ShowHelpMarker(T("Sort transparent polygons per pixel. Slower but accurate"));
-        }
-    	ImGui::Columns(1, nullptr, false);
+	};
+	if (std::size(apis) > 1)
+		choiceRow(T("Graphics API"), renderApi, apis, std::size(apis));
+	{
+		const Choice sorting[] = {
+			{ 0, T("Per Triangle"), true, T("Sort transparent polygons per triangle. Fast but may produce graphical glitches") },
+			{ 1, T("Per Strip"), true, T("Sort transparent polygons per strip. Faster but may produce graphical glitches") },
+			{ 2, T("Per Pixel"), true, T("Sort transparent polygons per pixel. Slower but accurate") },
+		};
+		int renderer = perPixel ? 2 : config::PerStripSorting ? 1 : 0;
+		choiceRow(T("Transparent Sorting"), renderer, sorting, GraphicsContext::Instance()->hasPerPixel() ? 3 : 2);
     	switch (renderer)
     	{
     	case 0:

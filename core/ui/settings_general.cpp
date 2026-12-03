@@ -381,7 +381,7 @@ void gui_settings_general()
 		}
 	}
 
-	const char *themes[] = { T("Holly"), T("Light"), T("Dreamcast"), T("High Contrast"), T("Nintendo"), T("Aqua Chill"), T("Classic Dark") };
+	const char *themes[] = { "Holly · After Hours", T("Light"), T("Dreamcast"), T("High Contrast"), T("Nintendo"), T("Aqua Chill"), T("Classic Dark") };
 	int previousUITheme = config::UITheme;
 	OptionComboBox(T("UI Theme"), config::UITheme, themes, std::size(themes),
 			T("Select the UI color theme."));
