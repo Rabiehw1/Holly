@@ -347,6 +347,14 @@ u8 vmu_default[] = {
 		0x77,0x19,0x06,0xef,
 };
 
+// A freshly formatted VMU image, for the save manager.
+bool vmufs_blankImage(u8 *out, size_t size)
+{
+	uLongf decSize = size;
+	return uncompress(out, &decSize, vmu_default, sizeof(vmu_default)) == Z_OK && decSize == size;
+}
+
+
 struct maple_sega_vmu: maple_base
 {
 	FILE *file = nullptr;

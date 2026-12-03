@@ -30,6 +30,8 @@ void gui_settings_general();
 void applyCurrentTheme();
 void gui_applyStyle();
 void gui_settings_select(int section);
+void gui_settings_saves();
+void gui_settings_saves_reset();
 void addContentPath(bool start);
 void gui_settings_controls(std::array<bool, 4>& mapleDevicesChanges, std::array<std::array<bool, 2>, 4>& expDevicesChanges);
 void gui_settings_video();

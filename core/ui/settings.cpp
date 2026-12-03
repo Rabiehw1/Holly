@@ -226,6 +226,7 @@ const std::vector<Section>& sections()
 	static const std::vector<Section> list = {
 		{ ICON_FA_TOOLBOX, "General", "Game folders, language, the interface and saving.", gui_settings_general },
 		{ ICON_FA_GAMEPAD, "Controls", "Your input devices, and what is plugged into each Dreamcast port.", drawControls },
+		{ ICON_FA_FLOPPY_DISK, "Saves", "Your VMU memory cards and the saves on them: export, import, copy and delete.", gui_settings_saves },
 		{ ICON_FA_DISPLAY, "Video", "Resolution, rendering and screen options.", gui_settings_video },
 		{ ICON_FA_MUSIC, "Audio", "Sound output, volume and latency.", gui_settings_audio },
 		{ ICON_FA_WIFI, "Network", "Online play, the modem and the broadband adapter.", gui_settings_network },
@@ -274,6 +275,7 @@ void closeSettings()
 	}
 	mapleDevicesChanges = {};
 	expDevicesChanges = {};
+	gui_settings_saves_reset();
 	SaveSettings();
 }
 
