@@ -344,10 +344,7 @@ void drawHeader(float height)
 	ImDrawList *dl = ImGui::GetWindowDrawList();
 	const ImVec2 origin = ImGui::GetCursorScreenPos();
 	const float width = ImGui::GetContentRegionAvail().x;
-	if (config::UITheme == 0)
-		drawTwilight(dl, origin, width, height);
-	else
-		dl->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height), ImGui::GetColorU32(p.header));
+	drawTwilight(dl, origin, width, height);
 
 	const float pad = uiScaled(18);
 	const float logo = uiScaled(38);

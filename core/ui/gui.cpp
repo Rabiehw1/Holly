@@ -202,7 +202,7 @@ static ImGuiKey keycodeToImGuiKey(u8 keycode)
 void gui_applyStyle()
 {
 	ImGui::GetStyle() = ImGuiStyle{};
-	applyCurrentTheme();
+	hollyui::applyHollyTheme();
 #if defined(__ANDROID__) || defined(TARGET_IPHONE) || defined(__SWITCH__)
 	ImGui::GetStyle().TouchExtraPadding = ImVec2(1, 1);	// from 0,0
 #endif

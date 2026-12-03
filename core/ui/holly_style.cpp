@@ -41,10 +41,6 @@ static ImVec4 mix(const ImVec4& a, const ImVec4& b, float t)
 	return ImVec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t);
 }
 
-static float luminance(const ImVec4& c)
-{
-	return 0.2126f * c.x + 0.7152f * c.y + 0.0722f * c.z;
-}
 
 const Palette& palette()
 {
@@ -142,29 +138,6 @@ void applyHollyTheme()
 	style.SeparatorTextBorderSize = 1.f;
 }
 
-void derivePalette()
-{
-	const ImVec4 *c = ImGui::GetStyle().Colors;
-	Palette& p = current;
-	const ImVec4 bg = c[ImGuiCol_WindowBg];
-	const ImVec4 text = c[ImGuiCol_Text];
-	p.bg = ImVec4(bg.x, bg.y, bg.z, 1.f);
-	p.header = mix(p.bg, text, 0.04f);
-	p.sidebar = mix(p.bg, text, 0.02f);
-	p.card = mix(p.bg, text, 0.06f);
-	p.cardBorder = mix(p.bg, text, 0.14f);
-	p.control = c[ImGuiCol_FrameBg];
-	p.controlBorder = mix(p.bg, text, 0.22f);
-	p.text = text;
-	p.textDim = c[ImGuiCol_TextDisabled];
-	p.accent = c[ImGuiCol_CheckMark];
-	p.accentText = luminance(p.bg) < 0.5f ? mix(p.accent, ImVec4(1, 1, 1, 1), 0.2f) : mix(p.accent, ImVec4(0, 0, 0, 1), 0.3f);
-	p.onAccent = luminance(p.accent) > 0.5f ? ImVec4(0.05f, 0.05f, 0.05f, 1) : ImVec4(1, 1, 1, 1);
-	p.navActive = c[ImGuiCol_Header];
-	p.navActive.w = 1.f;
-	p.toggleOff = mix(p.bg, text, 0.18f);
-}
-
 static ImU32 col(const ImVec4& v)
 {
 	return ImGui::GetColorU32(v);	// applies the disabled alpha
@@ -235,19 +208,13 @@ Row beginRow(const char *label, const char *description, float controlWidth, flo
 	const float padY = uiScaled(12.f);
 	const float gap = uiScaled(20.f);
 	const float fontSize = ImGui::GetFontSize();
-	const float smallSize = fontSize * 0.86f;
 	float textWidth = row.width - padX * 2.f - controlWidth - gap;
 	textWidth = std::max(textWidth, uiScaled(120.f));
 
 	const char *labelEnd = ImGui::FindRenderedTextEnd(label);
-	ImFont *regular = ImGui::GetFont();
 	const ImVec2 labelSize = boldFont->CalcTextSizeA(fontSize, FLT_MAX, textWidth, label, labelEnd);
-	ImVec2 descSize(0, 0);
 	const bool hasHint = description != nullptr && description[0] != '\0';
-	const bool hasDesc = hasHint && config::UITheme != 0;
-	if (hasDesc)
-		descSize = regular->CalcTextSizeA(smallSize, FLT_MAX, textWidth, description);
-	const float textHeight = labelSize.y + (hasDesc ? uiScaled(3.f) + descSize.y : 0.f);
+	const float textHeight = labelSize.y;
 	row.height = std::max(textHeight, controlHeight) + padY * 2.f;
 
 	ImDrawList *dl = ImGui::GetWindowDrawList();
@@ -258,11 +225,8 @@ Row beginRow(const char *label, const char *description, float controlWidth, flo
 
 	ImVec2 textPos(row.pos.x + padX, row.pos.y + (row.height - textHeight) * 0.5f);
 	dl->AddText(boldFont, fontSize, textPos, col(p.text), label, labelEnd, textWidth);
-	if (hasDesc)
-		dl->AddText(regular, smallSize, ImVec2(textPos.x, textPos.y + labelSize.y + uiScaled(3.f)),
-				col(p.textDim), description, nullptr, textWidth);
 
-	if (hasHint && !hasDesc && ImGui::IsWindowHovered() &&
+	if (hasHint && ImGui::IsWindowHovered() &&
 			ImGui::IsMouseHoveringRect(row.pos, ImVec2(max.x - padX - controlWidth, max.y)))
 		ImGui::SetTooltip("%s", description);
 

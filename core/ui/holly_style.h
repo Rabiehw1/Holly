@@ -24,8 +24,7 @@
 namespace hollyui
 {
 
-// Colours the custom widgets draw with. The Holly theme sets them directly;
-// the other themes derive them from their ImGui colours.
+// After Hours colours shared by the settings widgets.
 struct Palette
 {
 	ImVec4 bg;            // window background
@@ -47,8 +46,6 @@ struct Palette
 const Palette& palette();
 // Applies the After Hours theme to the current ImGui style.
 void applyHollyTheme();
-// Recomputes the palette from the current ImGui colours (non-Holly themes).
-void derivePalette();
 
 // A section title: in the secondary accent colour.
 void sectionTitle(const char *title);

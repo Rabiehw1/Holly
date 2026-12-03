@@ -27,7 +27,6 @@ using namespace i18n;
 
 void gui_display_settings();
 void gui_settings_general();
-void applyCurrentTheme();
 void gui_applyStyle();
 void gui_settings_select(int section);
 void gui_settings_saves();
