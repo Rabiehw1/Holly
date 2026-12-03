@@ -166,6 +166,9 @@ static void loadSpecialSettings()
 			INFO_LOG(BOOT, "Enabling RTT Copy to VRAM for game %s", prod_id.c_str());
 			config::RenderToTextureBuffer.override(true);
 		}
+		// The expanded view needs Shenmue's matching projection and culling settings.
+		if (prod_id == "MK-51059" && config::Widescreen)
+			config::WidescreenGameHacks.override(true);
 #ifndef LIBRETRO
 		// Shenmue's overlapping eyelid surfaces need fragment-level sorting in close-ups.
 		// Per-game settings are loaded after these compatibility defaults.
