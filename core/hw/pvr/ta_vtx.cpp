@@ -1322,12 +1322,133 @@ static void ta_parse_naomi2(TA_context* ctx, bool primRestart)
 	}
 }
 
+// PVR vertices are already projected. Near-camera geometry can extend millions
+// of pixels offscreen, exhausting host rasterizer precision on the visible face.
+static bool extremePosition(const Vertex& v)
+{
+	return std::abs(v.x) > 65536.f || std::abs(v.y) > 65536.f;
+}
+
+static Vertex cutEdge(const Vertex& a, const Vertex& b, double t)
+{
+	double s = 1.0 - t;
+	double z = s * a.z + t * b.z;
+	double wa = s * a.z / z, wb = t * b.z / z;
+	Vertex v = a;
+	v.x = s * a.x + t * b.x;
+	v.y = s * a.y + t * b.y;
+	v.z = z;
+	v.u = wa * a.u + wb * b.u;
+	v.v = wa * a.v + wb * b.v;
+	v.u1 = wa * a.u1 + wb * b.u1;
+	v.v1 = wa * a.v1 + wb * b.v1;
+	for (int i = 0; i < 4; ++i)
+	{
+		v.col[i] = std::lround(wa * a.col[i] + wb * b.col[i]);
+		v.spc[i] = std::lround(wa * a.spc[i] + wb * b.spc[i]);
+		v.col1[i] = std::lround(wa * a.col1[i] + wb * b.col1[i]);
+		v.spc1[i] = std::lround(wa * a.spc1[i] + wb * b.spc1[i]);
+	}
+	return v;
+}
+
+static void appendClippedTriangle(rend_context& ctx, const PolyParam& poly, u32 a, u32 b, u32 c)
+{
+	Vertex face[8] = {ctx.verts[a], ctx.verts[b], ctx.verts[c]};
+	int count = 3;
+	for (int plane = 0; plane < 4 && count; ++plane)
+	{
+		auto distance = [plane](const Vertex& v) -> double {
+			const double coord = plane < 2 ? v.x : v.y;
+			return 4096.0 + ((plane & 1) ? -coord : coord);
+		};
+		Vertex output[8];
+		int n = 0;
+		Vertex prev = face[count - 1];
+		double dp = distance(prev);
+		for (int i = 0; i < count; ++i)
+		{
+			const Vertex& next = face[i];
+			double dn = distance(next);
+			if ((dp < 0 && dn > 0) || (dp > 0 && dn < 0))
+				output[n++] = cutEdge(prev, next, dp / (dp - dn));
+			if (dn >= 0)
+				output[n++] = next;
+			prev = next;
+			dp = dn;
+		}
+		std::copy_n(output, n, face);
+		count = n;
+	}
+	if (count < 3)
+		return;
+	const Vertex provoking = ctx.verts[c];
+	u32 first = ctx.verts.size();
+	for (int i = 0; i < count; ++i)
+	{
+		if (!poly.pcw.Gouraud)
+		{
+			memcpy(face[i].col, provoking.col, 4);
+			memcpy(face[i].spc, provoking.spc, 4);
+			memcpy(face[i].col1, provoking.col1, 4);
+			memcpy(face[i].spc1, provoking.spc1, 4);
+		}
+		ctx.verts.push_back(face[i]);
+	}
+	for (int i = 2; i < count; ++i)
+		ctx.idx.insert(ctx.idx.end(), {first, first + i - 1, first + i, ~0u});
+}
+
+static void clipExtremeOpaqueStrips(rend_context& ctx)
+{
+	for (PolyParam& p : ctx.global_param_op)
+	{
+		if (!p.count || !p.pcw.Texture)
+			continue;
+		auto start = ctx.idx.begin() + p.first;
+		if (std::none_of(start, start + p.count, [&](u32 i) {
+			return i != ~0u && extremePosition(ctx.verts[i]);
+		}))
+			continue;
+		u32 first = ctx.idx.size();
+		unsigned span = 0;
+		for (u32 i = p.first; i < p.first + p.count; ++i)
+		{
+			u32 c = ctx.idx[i];
+			if (c == ~0u)
+			{
+				span = 0;
+				continue;
+			}
+			if (++span < 3)
+				continue;
+			u32 a = ctx.idx[i - 2], b = ctx.idx[i - 1];
+			if ((span & 1) == 0)
+				std::swap(a, b);
+			if (a == b || a == c || b == c)
+				continue;
+			const auto& v = ctx.verts;
+			if ((extremePosition(v[a]) || extremePosition(v[b]) || extremePosition(v[c]))
+					&& v[a].z > 0 && v[b].z > 0 && v[c].z > 0)
+				appendClippedTriangle(ctx, p, a, b, c);
+			else
+				ctx.idx.insert(ctx.idx.end(), {a, b, c, ~0u});
+		}
+		p.first = first;
+		p.count = ctx.idx.size() - first;
+	}
+}
+
 void ta_parse(TA_context *ctx, bool primRestart)
 {
 	if (settings.platform.isNaomi2())
 		ta_parse_naomi2(ctx, primRestart);
 	else
+	{
 		ta_parse_vdrc(ctx, primRestart);
+		if (primRestart && settings.platform.isConsole())
+			clipExtremeOpaqueStrips(ctx->rend);
+	}
 }
 
 //
