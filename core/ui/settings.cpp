@@ -17,6 +17,7 @@
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <cfloat>
+#include <type_traits>
 #include "imgui_internal.h"
 #include <vector>
 #include "settings.h"
@@ -306,13 +307,13 @@ static void drawTwilight(ImDrawList *dl, ImVec2 origin, float width, float heigh
 	constexpr unsigned knots = 11;
 	static constexpr float distant[knots] = { .99f,.95f,.98f,.83f,.92f,.78f,.84f,.61f,.78f,.69f,.76f };
 	static constexpr float near[knots] = { 1.f,.99f,.96f,.98f,.91f,.98f,.89f,.84f,.94f,.85f,.81f };
-	auto ridge = [&](const float (&y)[knots], ImU32 color) {
+	auto ridge = [&](const auto& y, ImU32 color) {
 		// Fade the silhouette across one framebuffer pixel. Both bands share
 		// vertices so there is no double blending at segment boundaries.
 		const float feather = 1.f / std::max(ImGui::GetIO().DisplayFramebufferScale.y, 0.01f);
 		const ImU32 clear = color & ~IM_COL32_A_MASK;
 		constexpr unsigned subdivisions = 16;
-		constexpr unsigned steps = (knots - 1) * subdivisions;
+		constexpr unsigned steps = (std::extent_v<std::remove_reference_t<decltype(y)>> - 1) * subdivisions;
 		const ImVec2 uv = ImGui::GetFontTexUvWhitePixel();
 		dl->PrimReserve(steps * 12, (steps + 1) * 3);
 		const unsigned base = dl->_VtxCurrentIdx;
