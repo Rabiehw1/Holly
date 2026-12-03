@@ -166,6 +166,30 @@ static void loadSpecialSettings()
 			INFO_LOG(BOOT, "Enabling RTT Copy to VRAM for game %s", prod_id.c_str());
 			config::RenderToTextureBuffer.override(true);
 		}
+#ifndef LIBRETRO
+		// Shenmue's overlapping eyelid surfaces need fragment-level sorting in close-ups.
+		// Per-game settings are loaded after these compatibility defaults.
+		if (prod_id == "MK-51059" && !config::PerStripSorting
+				&& !config::loadBool(prod_id, "config.rend.PerStripSorting", false)
+				&& !config::isTransient("config", "pvr.rend")
+				&& GraphicsContext::Instance() != nullptr && GraphicsContext::Instance()->hasPerPixel())
+		{
+			switch (config::RendererType.get())
+			{
+			case RenderType::OpenGL:
+				config::RendererType.override(RenderType::OpenGL_OIT);
+				break;
+			case RenderType::Vulkan:
+				config::RendererType.override(RenderType::Vulkan_OIT);
+				break;
+			case RenderType::DirectX11:
+				config::RendererType.override(RenderType::DirectX11_OIT);
+				break;
+			default:
+				break;
+			}
+		}
+#endif
 		// Cosmic Smash
 		if (prod_id == "HDR-0176" || prod_id == "RDC-0057")
 		{
