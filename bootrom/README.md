@@ -21,10 +21,8 @@ These are the same rules as Coppermine's firmware.
    interface documentation, and Holly's own hardware emulation in `core/hw`
    and `core/imgread`.
 2. **Never used:** Sega's boot ROM or flash, any disassembly or trace of
-   them, leaked Katana SDK material, and Holly's HLE BIOS (`core/reios`).
-   reios is Holly's own code, but its history can't be shown to be
-   clean-room, so it is treated as off limits. The GD-ROM emulation's canned
-   reply to drive command 0x71 is also off limits; the ROM doesn't send it.
+   them, and leaked Katana SDK material. The GD-ROM emulation's canned reply
+   to drive command 0x71 is also off limits; the ROM doesn't send it.
 3. **Games are black boxes.** IP.BIN bootstraps and boot files from discs
    are run, never disassembled. What a game needs is learned from what it
    asks for (system calls it makes, registers it touches) through logging.
@@ -34,6 +32,16 @@ These are the same rules as Coppermine's firmware.
 5. KallistiOS is used for facts, not code: no KOS function is copied. Where
    KOS and Holly's emulation disagree, the emulation is checked against the
    public hardware manual.
+6. **Holly's HLE BIOS (`core/reios`) is a pointer, not a source** (decided
+   2 Dec 2026, the same rule Coppermine uses for Cxbx-Reloaded). reios may be
+   read to find out *which* system call or behaviour a game needs. That
+   behaviour must then be confirmed from a public source above or from
+   behaviour observed in Holly, and that source goes in the source log;
+   reios alone is never enough. Its code is never copied or paraphrased.
+   Parts of reios with no public source behind them are not used at all:
+   for example the fill of the BIOS work area from 0x8C0010F0 (the "San
+   Francisco Rush checksum") and the ROM font at 0xA0100020, which describe
+   the internals of Sega's ROM rather than a documented interface.
 
 ## Source log
 
