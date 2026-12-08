@@ -113,15 +113,18 @@ void GameScanner::stop()
 		scan_thread->join();
 }
 
-void GameScanner::fetch_game_list()
+void GameScanner::fetch_game_list(const std::string& extraPath)
 {
 	LockGuard _(threadMutex);
 	if (scan_done || running)
 		return;
 	if (scan_thread && scan_thread->joinable())
 		scan_thread->join();
+	auto paths = config::ContentPath.get();
+	if (!extraPath.empty() && std::find(paths.begin(), paths.end(), extraPath) == paths.end())
+		paths.push_back(extraPath);
 	running = true;
-	scan_thread = std::make_unique<std::thread>([this]()
+	scan_thread = std::make_unique<std::thread>([this, paths = std::move(paths)]()
 		{
 			ThreadName _("GameScanner");
 			if (arcade_games.empty())
@@ -136,7 +139,7 @@ void GameScanner::fetch_game_list()
 				LockGuard _(mutex);
 				game_list.clear();
 			}
-			for (const auto& path : config::ContentPath.get())
+			for (const auto& path : paths)
 			{
 				try {
 					add_game_directory(path);

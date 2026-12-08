@@ -601,7 +601,7 @@ int getGamePlatform(const std::string& filename)
 	return DC_PLATFORM_DREAMCAST;
 }
 
-void Emulator::loadGame(const char *path, LoadProgress *progress)
+void Emulator::loadGame(const char *path, LoadProgress *progress, [[maybe_unused]] bool loadAutoState)
 {
 	init();
 	try {
@@ -725,7 +725,7 @@ void Emulator::loadGame(const char *path, LoadProgress *progress)
 #ifndef LIBRETRO
 			if (config::GGPOEnable)
 				dc_loadstate(-1);
-			else if (config::AutoLoadState && !naomiNetworkSupported() && !settings.naomi.multiboard)
+			else if (loadAutoState && config::AutoLoadState && !naomiNetworkSupported() && !settings.naomi.multiboard)
 				dc_loadstate(config::SavestateSlot);
 #endif
 		}
