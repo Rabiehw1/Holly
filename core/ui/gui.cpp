@@ -750,6 +750,9 @@ static void gui_display_game_menu()
 	const ImVec4 cream(.976f, .965f, .945f, 1.f);
 	const ImVec4 hover(.886f, .906f, .988f, 1.f);
 
+	const bool canSave = dc_savestateAllowed();
+	const bool canLoad = canSave && !settings.raHardcoreMode
+			&& dc_getStateCreationDate(config::SavestateSlot) != 0;
 	int action = -1;
 	if (ImGui::Begin("##game-menu", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize
 			| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
@@ -782,15 +785,19 @@ static void gui_display_game_menu()
 				ImGui::SameLine();
 
 			ImGui::PushID(i);
+			const bool available = i == Save ? canSave : i == Load ? canLoad : true;
 			const ImVec2 size(i == Resume || i == Library ? panelWidth : tileWidth, tileHeight);
-			const bool focused = ImGui::GetCurrentContext()->NavId == ImGui::GetID("##tile")
-					|| (ImGui::IsWindowAppearing() && i == Resume);
+			const bool focused = available && (ImGui::GetCurrentContext()->NavId == ImGui::GetID("##tile")
+					|| (ImGui::IsWindowAppearing() && i == Resume));
 			ImguiStyleVar frameBorder(ImGuiStyleVar_FrameBorderSize, i == Library ? 0.f : uiScaled(1));
 			ImguiStyleColor fill(ImGuiCol_Button, focused ? blue : cream);
 			ImguiStyleColor rollover(ImGuiCol_ButtonHovered, focused ? blue : hover);
 			ImguiStyleColor active(ImGuiCol_ButtonActive, focused ? blue : hover);
-			if (ImGui::Button("##tile", size))
-				action = i;
+			{
+				DisabledScope disabled{!available};
+				if (ImGui::Button("##tile", size))
+					action = i;
+			}
 			if (i == Resume)
 				ImGui::SetItemDefaultFocus();
 			const ImVec2 min = ImGui::GetItemRectMin();
@@ -798,10 +805,11 @@ static void gui_display_game_menu()
 			ImDrawList* dl = ImGui::GetWindowDrawList();
 			const float y = min.y + (size.y - ImGui::GetFontSize()) / 2.f;
 			const float x = min.x + uiScaled(12);
-			const ImU32 labelColor = ImGui::GetColorU32(focused ? ImVec4(1, 1, 1, 1)
+			const ImU32 labelColor = ImGui::GetColorU32(!available ? ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled)
+					: focused ? ImVec4(1, 1, 1, 1)
 					: i == Library ? blue : ImGui::GetStyleColorVec4(ImGuiCol_Text));
 			dl->PushClipRect(min, max, true);
-			dl->AddText(ImVec2(x, y), ImGui::GetColorU32(focused ? ImVec4(1, 1, 1, 1) : blue), tiles[i].icon);
+			dl->AddText(ImVec2(x, y), available && !focused ? ImGui::GetColorU32(blue) : labelColor, tiles[i].icon);
 			dl->AddText(ImVec2(x + ImGui::CalcTextSize(tiles[i].icon).x + uiScaled(8), y), labelColor, tiles[i].label);
 			dl->PopClipRect();
 			ImGui::PopID();
@@ -1080,10 +1088,17 @@ static void gui_display_content()
 
     static ImGuiTextFilter filter;
     IconButton settingsBtn(ICON_FA_GEAR, T("Settings"));
+    IconButton cancelBtn(T("Cancel"));
+    IconButton ejectBtn(ICON_FA_COMPACT_DISC, T("Eject Disk"));
+    const bool selectingDisc = gui_state == GuiState::SelectDisk;
+    const bool canEject = selectingDisc && !gdr::isOpen();
+    const float discButtonsWidth = cancelBtn.width() + (canEject
+            ? ejectBtn.width() + ImGui::GetStyle().ItemSpacing.x : 0.f);
 #if !defined(__ANDROID__) && !defined(TARGET_IPHONE) && !defined(TARGET_UWP) && !defined(__SWITCH__)
 	ImGui::SameLine(0, uiScaled(32));
 	filter.Draw(T("Filter"), ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x
-			- settingsBtn.width() - ImGui::GetStyle().ItemSpacing.x - ImGui::CalcTextSize(T("Filter")).x);
+			- (selectingDisc ? discButtonsWidth : settingsBtn.width())
+			- ImGui::GetStyle().ItemSpacing.x - ImGui::CalcTextSize(T("Filter")).x);
 #endif
     if (gui_state != GuiState::SelectDisk)
     {
@@ -1108,8 +1123,19 @@ static void gui_display_content()
     }
     else
     {
-    	IconButton cancelBtn(T("Cancel"));
-		ImGui::SameLine(ImGui::GetContentRegionMax().x - cancelBtn.width());
+		ImGui::SameLine(ImGui::GetContentRegionMax().x - discButtonsWidth);
+		if (canEject)
+		{
+			if (ejectBtn.realize())
+			{
+				emu.openGdrom();
+				gui_setState(GuiState::Closed);
+				ImGui::PopStyleVar();
+				ImGui::End();
+				return;
+			}
+			ImGui::SameLine();
+		}
 		if (cancelBtn.realize())
 			gui_setState(GuiState::Commands);
     }
