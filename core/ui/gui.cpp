@@ -73,6 +73,7 @@ std::unique_ptr<ImGuiDriver> imguiDriver;
 static bool inited = false;
 GuiState gui_state = GuiState::Main;
 static bool commandLineStart;
+static bool showDetailedGameMenu;
 std::string launchOnExitUri;
 static u32 mouseButtons;
 static int mouseX, mouseY;
@@ -307,6 +308,11 @@ void gui_set_mouse_wheel(float delta) {
 	mouseTouchscreen = false;
 }
 
+static bool useGameMenuGrid()
+{
+	return settings.platform.isConsole() && !showDetailedGameMenu;
+}
+
 static void gui_newFrame()
 {
 	imguiDriver->newFrame();
@@ -335,10 +341,16 @@ static void gui_newFrame()
 	io.AddKeyEvent(ImGuiKey_GamepadFaceRight, ((kcode[0] & DC_BTN_B) == 0));
 	io.AddKeyEvent(ImGuiKey_GamepadFaceUp, ((kcode[0] & DC_BTN_Y) == 0));
 	io.AddKeyEvent(ImGuiKey_GamepadFaceDown, ((kcode[0] & DC_BTN_A) == 0));
-	io.AddKeyEvent(ImGuiKey_GamepadDpadLeft, ((kcode[0] & DC_DPAD_LEFT) == 0));
-	io.AddKeyEvent(ImGuiKey_GamepadDpadRight, ((kcode[0] & DC_DPAD_RIGHT) == 0));
-	io.AddKeyEvent(ImGuiKey_GamepadDpadUp, ((kcode[0] & DC_DPAD_UP) == 0));
-	io.AddKeyEvent(ImGuiKey_GamepadDpadDown, ((kcode[0] & DC_DPAD_DOWN) == 0));
+	// Submit only rising D-pad edges in the two-column game menu.
+	static u32 previousDirections;
+	const u32 directions = ~kcode[0] & (DC_DPAD_LEFT | DC_DPAD_RIGHT | DC_DPAD_UP | DC_DPAD_DOWN);
+	const u32 navigation = gui_state == GuiState::Commands && useGameMenuGrid()
+			? directions & ~previousDirections : directions;
+	previousDirections = directions;
+	io.AddKeyEvent(ImGuiKey_GamepadDpadLeft, (navigation & DC_DPAD_LEFT) != 0);
+	io.AddKeyEvent(ImGuiKey_GamepadDpadRight, (navigation & DC_DPAD_RIGHT) != 0);
+	io.AddKeyEvent(ImGuiKey_GamepadDpadUp, (navigation & DC_DPAD_UP) != 0);
+	io.AddKeyEvent(ImGuiKey_GamepadDpadDown, (navigation & DC_DPAD_DOWN) != 0);
 
 	float analog;
 	analog = joyx[0] < 0 ? -(float)joyx[0] / 32768.f : 0.f;
@@ -527,7 +539,7 @@ void cycleSaveStateSlot(int step)
 	SaveSettings();
 }
 
-static void gui_display_commands()
+static void gui_display_detailed_commands()
 {
 	fullScreenWindow(false);
 	ImGui::SetNextWindowBgAlpha(0.8f);
@@ -589,6 +601,10 @@ static void gui_display_commands()
 			ImGui::NextColumn();
 		}
 		ImguiStyleVar _1{ImGuiStyleVar_FramePadding, ScaledVec2(12.f, 3.f)};
+
+		if (showDetailedGameMenu &&
+				IconButton(ICON_FA_ARROW_LEFT, T("Game menu"), ScaledVec2(buttonWidth, 50)).realize())
+			showDetailedGameMenu = false;
 
 		// Resume
 		if (IconButton(ICON_FA_PLAY, T("Resume"), ScaledVec2(buttonWidth, 50)).realize())
@@ -689,6 +705,162 @@ static void gui_display_commands()
 		ImGui::Columns(1, nullptr, false);
 	}
 	ImGui::End();
+}
+
+static void gui_display_game_menu()
+{
+	enum Action { Resume, Save, Load, Controllers, Settings, Disc, Screenshot, Restart, Vmu, Library, More };
+	struct Tile { const char* icon; const char* label; };
+	const Tile tiles[] = {
+		{ ICON_FA_PLAY, T("Resume game") },
+		{ ICON_FA_DOWNLOAD, T("Save state") },
+		{ ICON_FA_CLOCK_ROTATE_LEFT, T("Load state") },
+		{ ICON_FA_GAMEPAD, T("Controllers") },
+		{ ICON_FA_GEAR, T("Settings") },
+		{ ICON_FA_COMPACT_DISC, T("Change disc") },
+		{ ICON_FA_CAMERA, T("Screenshot") },
+		{ ICON_FA_ARROWS_ROTATE, T("Restart game") },
+		{ ICON_FA_FLOPPY_DISK, T("Manage VMU") },
+		{ ICON_FA_ARROW_LEFT, commandLineStart && !session::configDir().empty()
+				? T("Return to library") : commandLineStart ? T("Exit Holly") : T("Close game") }
+	};
+
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	const float width = std::max(1.f, std::min(uiScaled(734), viewport->WorkSize.x - insetLeft - insetRight - uiScaled(16)));
+	const float maxHeight = std::max(1.f, viewport->WorkSize.y - insetTop - insetBottom - uiScaled(16));
+	ImGui::SetNextWindowPos(viewport->GetWorkCenter() + ImVec2((insetLeft - insetRight) / 2.f,
+			(insetTop - insetBottom) / 2.f), ImGuiCond_Always, ImVec2(.5f, .5f));
+	ImGui::SetNextWindowSizeConstraints(ImVec2(width, 0), ImVec2(width, maxHeight));
+	ImGui::SetNextWindowBgAlpha(1.f);
+
+	ImguiStyleVar rounding(ImGuiStyleVar_WindowRounding, uiScaled(8));
+	ImguiStyleVar padding(ImGuiStyleVar_WindowPadding, ScaledVec2(12, 12));
+	ImguiStyleVar spacing(ImGuiStyleVar_ItemSpacing, ScaledVec2(8, 8));
+	ImguiStyleVar corners(ImGuiStyleVar_FrameRounding, uiScaled(6));
+	ImguiStyleColor paper(ImGuiCol_WindowBg, ImVec4(.976f, .965f, .945f, 1.f));
+	ImguiStyleColor ink(ImGuiCol_Text, ImVec4(.094f, .094f, .098f, 1.f));
+	ImguiStyleColor border(ImGuiCol_Border, ImVec4(.702f, .682f, .647f, 1.f));
+	ImguiStyleColor divider(ImGuiCol_Separator, ImVec4(.702f, .682f, .647f, 1.f));
+	const ImVec4 blue(.059f, .137f, .678f, 1.f);
+	const ImVec4 cream(.976f, .965f, .945f, 1.f);
+	const ImVec4 hover(.886f, .906f, .988f, 1.f);
+
+	int action = -1;
+	if (ImGui::Begin("##game-menu", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize
+			| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+	{
+		const float panelWidth = ImGui::GetContentRegionAvail().x;
+		const float itemGap = ImGui::GetStyle().ItemSpacing.x;
+		const float tileWidth = (panelWidth - itemGap) / 2.f;
+		const float tileHeight = std::max(uiScaled(50), ImGui::GetFrameHeight());
+
+		ImGui::TextUnformatted(T("Game menu"));
+		ImGui::SameLine(std::max(0.f, ImGui::GetWindowContentRegionMax().x - uiScaled(60)));
+		if (ImGui::SmallButton("...##game-options"))
+			action = More;
+		ImGui::SetItemTooltip("%s", T("Game options"));
+		ImGui::SameLine();
+		ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
+		if (ImGui::SmallButton("x##close-game-menu"))
+			action = Resume;
+		ImGui::PopItemFlag();
+		ImGui::TextColored(ImVec4(.40f, .40f, .40f, 1.f), "%s",
+				commandLineStart && !session::configDir().empty() ? "ARCADIA / HOLLY" : "HOLLY");
+
+		for (int i = Resume; i <= Library; ++i)
+		{
+			if (i == Library) {
+				ImGui::Spacing();
+				ImGui::Separator();
+			}
+			else if (i > Resume && i % 2 == 0)
+				ImGui::SameLine();
+
+			ImGui::PushID(i);
+			const ImVec2 size(i == Resume || i == Library ? panelWidth : tileWidth, tileHeight);
+			const bool focused = ImGui::GetCurrentContext()->NavId == ImGui::GetID("##tile")
+					|| (ImGui::IsWindowAppearing() && i == Resume);
+			ImguiStyleVar frameBorder(ImGuiStyleVar_FrameBorderSize, i == Library ? 0.f : uiScaled(1));
+			ImguiStyleColor fill(ImGuiCol_Button, focused ? blue : cream);
+			ImguiStyleColor rollover(ImGuiCol_ButtonHovered, focused ? blue : hover);
+			ImguiStyleColor active(ImGuiCol_ButtonActive, focused ? blue : hover);
+			if (ImGui::Button("##tile", size))
+				action = i;
+			if (i == Resume)
+				ImGui::SetItemDefaultFocus();
+			const ImVec2 min = ImGui::GetItemRectMin();
+			const ImVec2 max = ImGui::GetItemRectMax();
+			ImDrawList* dl = ImGui::GetWindowDrawList();
+			const float y = min.y + (size.y - ImGui::GetFontSize()) / 2.f;
+			const float x = min.x + uiScaled(12);
+			const ImU32 labelColor = ImGui::GetColorU32(focused ? ImVec4(1, 1, 1, 1)
+					: i == Library ? blue : ImGui::GetStyleColorVec4(ImGuiCol_Text));
+			dl->PushClipRect(min, max, true);
+			dl->AddText(ImVec2(x, y), ImGui::GetColorU32(focused ? ImVec4(1, 1, 1, 1) : blue), tiles[i].icon);
+			dl->AddText(ImVec2(x + ImGui::CalcTextSize(tiles[i].icon).x + uiScaled(8), y), labelColor, tiles[i].label);
+			dl->PopClipRect();
+			ImGui::PopID();
+		}
+		if (ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))
+			action = Resume;
+	}
+	ImGui::End();
+
+	switch (action)
+	{
+	case Resume:
+		GamepadDevice::load_system_mappings();
+		gui_setState(GuiState::Closed);
+		break;
+	case Save:
+		if (dc_savestateAllowed()) {
+			gui_setState(GuiState::Closed);
+			savestate();
+		}
+		else
+			os_notify(T("Save state unavailable"), 2000);
+		break;
+	case Load:
+		if (dc_savestateAllowed() && !settings.raHardcoreMode && dc_getStateCreationDate(config::SavestateSlot) != 0) {
+			gui_setState(GuiState::Closed);
+			dc_loadstate(config::SavestateSlot);
+		}
+		else
+			os_notify(T("No save state available for this slot"), 2000);
+		break;
+	case Controllers:
+	case Settings:
+	case Vmu:
+		gui_settings_select(action == Controllers ? 1 : action == Vmu ? 2 : 0);
+		gui_setState(GuiState::Settings);
+		break;
+	case Disc:
+		gui_setState(GuiState::SelectDisk);
+		break;
+	case Screenshot:
+		gui_setState(GuiState::Closed);
+		gui_takeScreenshot();
+		break;
+	case Restart: {
+		const std::string path = settings.content.path;
+		gui_start_game(path);
+		break;
+	}
+	case Library:
+		gui_stop_game();
+		break;
+	case More:
+		showDetailedGameMenu = true;
+		break;
+	}
+}
+
+static void gui_display_commands()
+{
+	if (useGameMenuGrid())
+		gui_display_game_menu();
+	else
+		gui_display_detailed_commands();
 }
 
 void error_popup()
@@ -1659,6 +1831,8 @@ void gui_togglePause()
 
 void gui_setState(GuiState newState)
 {
+	if (newState != GuiState::Commands)
+		showDetailedGameMenu = false;
 	gui_state = newState;
 	if (newState == GuiState::Closed)
 	{

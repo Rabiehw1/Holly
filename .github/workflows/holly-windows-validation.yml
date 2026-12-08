@@ -1,0 +1,46 @@
+name: Holly Windows validation
+
+on:
+  push:
+    branches:
+      - validation-arcadia-game-menu
+
+permissions:
+  contents: read
+
+concurrency:
+  group: holly-windows-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Build Windows x86-64
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - name: Set up DirectX SDK
+        run: |
+          choco install directx-sdk
+          echo DXSDK_DIR=C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)>> %GITHUB_ENV%
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact
+          cmake --build build --config Release --target install
+      - name: Verify the executable
+        shell: bash
+        run: test -s artifact/bin/holly.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: holly-validation-windows-x86_64
+          path: artifact/bin/
+          if-no-files-found: error
