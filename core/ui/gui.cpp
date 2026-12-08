@@ -463,7 +463,7 @@ void gui_open_settings()
 	}
 }
 
-void gui_start_game(const std::string& path)
+static void startGame(const std::string& path, bool loadAutoState)
 {
 	const LockGuard lock(guiMutex);
 	if (gui_state != GuiState::Main && gui_state != GuiState::Closed && gui_state != GuiState::Commands
@@ -475,7 +475,12 @@ void gui_start_game(const std::string& path)
 
 	scanner.stop();
 	gui_setState(GuiState::Loading);
-	gameLoader.load(path);
+	gameLoader.load(path, loadAutoState);
+}
+
+void gui_start_game(const std::string& path)
+{
+	startGame(path, true);
 }
 
 void gui_stop_game(const std::string& message)
@@ -835,6 +840,7 @@ static void gui_display_game_menu()
 		gui_setState(GuiState::Settings);
 		break;
 	case Disc:
+		scanner.refresh();
 		gui_setState(GuiState::SelectDisk);
 		break;
 	case Screenshot:
@@ -843,7 +849,7 @@ static void gui_display_game_menu()
 		break;
 	case Restart: {
 		const std::string path = settings.content.path;
-		gui_start_game(path);
+		startGame(path, false);
 		break;
 	}
 	case Library:
@@ -1052,6 +1058,12 @@ void gui_load_game()
 }
 #endif
 
+static bool isDreamcastDiscImage(const std::string& path)
+{
+	const std::string ext = get_file_extension(path);
+	return ext == "gdi" || ext == "chd" || ext == "cdi" || ext == "cue";
+}
+
 static void gui_display_content()
 {
 	fullScreenWindow(false);
@@ -1103,7 +1115,10 @@ static void gui_display_content()
     }
     ImGui::PopStyleVar();
 
-    scanner.fetch_game_list();
+    std::string discDirectory;
+    if (gui_state == GuiState::SelectDisk && isDreamcastDiscImage(settings.content.path))
+        discDirectory = hostfs::storage().getParentPath(settings.content.path);
+    scanner.fetch_game_list(discDirectory);
 
 	// Only if Filter and Settings aren't focused... ImGui::SetNextWindowFocus();
 	ImGui::BeginChild(ImGui::GetID("library"), ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_DragScrolling);
