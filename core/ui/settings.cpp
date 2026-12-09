@@ -344,40 +344,50 @@ void drawHeader(float height)
 	ImDrawList *dl = ImGui::GetWindowDrawList();
 	const ImVec2 origin = ImGui::GetCursorScreenPos();
 	const float width = ImGui::GetContentRegionAvail().x;
-	drawTwilight(dl, origin, width, height);
 
-	const float pad = uiScaled(18);
+	const float pad = std::min(uiScaled(18), width * .05f);
 	const float logo = uiScaled(38);
-	hollyui::drawLogo(dl, ImVec2(origin.x + pad, origin.y + (height - logo) * .5f), logo);
 	const float fontSize = ImGui::GetFontSize();
 	const float nameSize = fontSize * 1.65f;
 	const float textX = origin.x + pad + logo + uiScaled(8);
-	dl->AddText(boldFont, nameSize, ImVec2(textX, origin.y + (height - nameSize) * .5f),
-			ImGui::GetColorU32(p.text), "Holly");
-
-	// Right-hand side, laid out from the right edge
-	const char *doneLabel = game_started ? T("Back to game") : T("Done");
+	const float nameWidth = boldFont->CalcTextSizeA(nameSize, FLT_MAX, 0.f, "Holly").x;
+	const char *doneLabel = game_started ? T("Game menu") : T("Done");
+	const bool perGame = game_started && config::Settings::instance().hasPerGameConfig();
+	const char *configLabel = perGame ? T("Delete Game Config") : T("Make Game Config");
 	const ImGuiStyle& style = ImGui::GetStyle();
+	const float available = std::max(1.f, width - 2 * pad);
 	ImGui::PushFont(boldFont, 0.f);
-	const float doneW = ImGui::CalcTextSize(doneLabel).x + uiScaled(36);
+	const float doneW = std::min(available, ImGui::CalcTextSize(doneLabel).x + uiScaled(36));
+	const float configW = std::min(available, ImGui::CalcTextSize(configLabel).x + uiScaled(36));
 	ImGui::PopFont();
 	const float buttonH = ImGui::GetFontSize() + uiScaled(20);
-	float x = origin.x + width - pad - doneW;
+	const bool stackButtons = game_started && doneW + style.ItemSpacing.x + configW > available;
+	const float rowGap = uiScaled(8);
+	const float headerHeight = height + (stackButtons ? buttonH + rowGap : 0.f);
+	drawTwilight(dl, origin, width, headerHeight);
+
+	const float leftmostButton = origin.x + width - pad
+			- (stackButtons ? std::max(doneW, configW) : doneW + (game_started ? style.ItemSpacing.x + configW : 0.f));
+	const bool showBrand = textX + nameWidth + pad <= leftmostButton;
+	if (showBrand)
+	{
+		hollyui::drawLogo(dl, ImVec2(origin.x + pad, origin.y + (height - logo) * .5f), logo);
+		dl->AddText(boldFont, nameSize, ImVec2(textX, origin.y + (height - nameSize) * .5f),
+				ImGui::GetColorU32(p.text), "Holly");
+	}
+
+	// Right-hand side, laid out from the right edge
+	const float doneX = origin.x + width - pad - doneW;
 	const float y = origin.y + (height - buttonH) * 0.5f;
-	ImGui::SetCursorScreenPos(ImVec2(x, y));
+	ImGui::SetCursorScreenPos(ImVec2(doneX, y));
 	if (hollyui::accentButton(doneLabel, ImVec2(doneW, buttonH)))
 		closeSettings();
 
 	if (game_started)
 	{
-		const bool perGame = config::Settings::instance().hasPerGameConfig();
-		const char *label = perGame ? T("Delete Game Config") : T("Make Game Config");
-		ImGui::PushFont(boldFont, 0.f);
-		const float w = ImGui::CalcTextSize(label).x + uiScaled(36);
-		ImGui::PopFont();
-		x -= w + style.ItemSpacing.x;
-		ImGui::SetCursorScreenPos(ImVec2(x, y));
-		if (hollyui::quietButton(label, ImVec2(w, buttonH)))
+		const float x = stackButtons ? origin.x + width - pad - configW : doneX - configW - style.ItemSpacing.x;
+		ImGui::SetCursorScreenPos(ImVec2(x, stackButtons ? y + buttonH + rowGap : y));
+		if (hollyui::quietButton(configLabel, ImVec2(configW, buttonH)))
 		{
 			if (perGame)
 			{
@@ -391,13 +401,13 @@ void drawHeader(float height)
 	}
 
 	// Reserve space for the exit and per-game actions before laying out tabs.
-	const float navX = textX + boldFont->CalcTextSizeA(nameSize, FLT_MAX, 0.f, "Holly").x + pad;
+	const float navX = textX + nameWidth + pad;
 	const char *library = T("Library");
 	const char *saves = "VMU";
 	const char *settingsLabel = T("Settings");
 	const float navWidth = ImGui::CalcTextSize(library).x + ImGui::CalcTextSize(saves).x
 			+ ImGui::CalcTextSize(settingsLabel).x + uiScaled(150);
-	if (navX + navWidth < x)
+	if (showBrand && !stackButtons && navX + navWidth < leftmostButton)
 	{
 		ImGui::SetCursorScreenPos(ImVec2(navX, y));
 		{
@@ -413,7 +423,7 @@ void drawHeader(float height)
 			currentSection = 0;
 	}
 	ImGui::SetCursorScreenPos(origin);
-	ImGui::Dummy(ImVec2(width, height));
+	ImGui::Dummy(ImVec2(width, headerHeight));
 }
 
 // One navigation entry. Returns true when clicked.
@@ -459,8 +469,11 @@ void gui_settings_select(int section)
 void gui_display_settings()
 {
 	const hollyui::Palette& p = hollyui::palette();
-	fullScreenWindow(false);
-	ImguiStyleVar _(ImGuiStyleVar_WindowRounding, 0);
+	if (game_started)
+		centeredGamePanel();
+	else
+		fullScreenWindow(false);
+	ImguiStyleVar _(ImGuiStyleVar_WindowRounding, game_started ? uiScaled(8.f) : 0.f);
 	ImguiStyleVar _1(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
 	ImguiStyleVar _2(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
 	ImguiStyleColor _3(ImGuiCol_WindowBg, p.bg);
@@ -559,7 +572,7 @@ void gui_display_settings()
 	// Let open pickers, input widgets and modal dialogs handle cancel first.
 	if (gui_state == GuiState::Settings && !ImGui::IsAnyItemActive()
 			&& !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup)
-			&& ImGui::Shortcut(ImGuiKey_GamepadFaceRight))
+			&& (ImGui::Shortcut(ImGuiKey_GamepadFaceRight) || ImGui::Shortcut(ImGuiKey_Escape)))
 		closeSettings();
 	ImGui::PopFont();
 	ImGui::End();

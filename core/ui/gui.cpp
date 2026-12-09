@@ -74,6 +74,7 @@ static bool inited = false;
 GuiState gui_state = GuiState::Main;
 static bool commandLineStart;
 static bool showDetailedGameMenu;
+static bool gameMenuOpenedFromPause;
 std::string launchOnExitUri;
 static u32 mouseButtons;
 static int mouseX, mouseY;
@@ -417,6 +418,12 @@ void gui_plot_render_time(int width, int height)
 }
 #endif
 
+static void closeGameMenu(bool resume)
+{
+	GamepadDevice::load_system_mappings();
+	gui_setState(resume || !gameMenuOpenedFromPause ? GuiState::Closed : GuiState::Pause);
+}
+
 void gui_open_settings()
 {
 	const LockGuard lock(guiMutex);
@@ -453,12 +460,13 @@ void gui_open_settings()
 	}
 	else if (gui_state == GuiState::Commands)
 	{
-		gui_setState(GuiState::Closed);
-		GamepadDevice::load_system_mappings();
-		emu.start();
+		closeGameMenu(false);
+		if (gui_state == GuiState::Closed)
+			emu.start();
 	}
 	else if (gui_state == GuiState::Pause)
 	{
+		gameMenuOpenedFromPause = true;
 		gui_setState(GuiState::Commands);
 	}
 }
@@ -546,9 +554,14 @@ void cycleSaveStateSlot(int step)
 
 static void gui_display_detailed_commands()
 {
-	fullScreenWindow(false);
-	ImGui::SetNextWindowBgAlpha(0.8f);
-	ImguiStyleVar _{ImGuiStyleVar_WindowBorderSize, 0};
+	const bool inGamePanel = showDetailedGameMenu;
+	if (inGamePanel)
+		centeredGamePanel();
+	else
+		fullScreenWindow(false);
+	ImGui::SetNextWindowBgAlpha(inGamePanel ? 1.f : .8f);
+	ImguiStyleVar _{ImGuiStyleVar_WindowBorderSize, inGamePanel ? uiScaled(1.f) : 0.f};
+	ImguiStyleVar rounding{ImGuiStyleVar_WindowRounding, inGamePanel ? uiScaled(8.f) : ImGui::GetStyle().WindowRounding};
 
 	ImGui::Begin("##commands", nullptr, ImGuiWindowFlags_NoDecoration);
 	{
@@ -572,6 +585,7 @@ static void gui_display_detailed_commands()
 		game.fileName = settings.content.fileName;
 		GameBoxart art = boxart.getBoxart(game);
 		ImguiFileTexture tex(art.boxartPath);
+		const ImVec2 boxartPos = ImGui::GetCursorScreenPos();
 		// TODO use placeholder image if not available
 		tex.draw(ScaledVec2(100, 100));
 
@@ -600,23 +614,24 @@ static void gui_display_detailed_commands()
 			ImGui::SetColumnWidth(0, uiScaled(100.f)  + ImGui::GetStyle().ItemSpacing.x);
 			ImGui::SetColumnWidth(1, uiScaled(columnWidth));
 			ImGui::SetColumnWidth(2, uiScaled(columnWidth));
-			const ImVec2 vmuPos = ImGui::GetStyle().WindowPadding + ScaledVec2(0.f, 100.f)
-					+ ImVec2(insetLeft, ImGui::GetStyle().ItemSpacing.y);
+			const ImVec2 vmuPos = boxartPos + ImVec2(0, uiScaled(100.f) + ImGui::GetStyle().ItemSpacing.y);
+			ImDrawList *foreground = ImGui::GetForegroundDrawList();
+			foreground->PushClipRect(ImGui::GetWindowPos(), ImGui::GetWindowPos() + ImGui::GetWindowSize(), true);
 			ImguiVmuTexture::displayVmus(vmuPos);
+			foreground->PopClipRect();
 			ImGui::NextColumn();
 		}
 		ImguiStyleVar _1{ImGuiStyleVar_FramePadding, ScaledVec2(12.f, 3.f)};
 
-		if (showDetailedGameMenu &&
-				IconButton(ICON_FA_ARROW_LEFT, T("Game menu"), ScaledVec2(buttonWidth, 50)).realize())
-			showDetailedGameMenu = false;
+		if (inGamePanel) {
+			const bool back = IconButton(ICON_FA_ARROW_LEFT, T("Game menu"), ScaledVec2(buttonWidth, 50)).realize();
+			if (back || ImGui::Shortcut(ImGuiKey_GamepadFaceRight) || ImGui::Shortcut(ImGuiKey_Escape))
+				showDetailedGameMenu = false;
+		}
 
 		// Resume
 		if (IconButton(ICON_FA_PLAY, T("Resume"), ScaledVec2(buttonWidth, 50)).realize())
-		{
-			GamepadDevice::load_system_mappings();
-			gui_setState(GuiState::Closed);
-		}
+			closeGameMenu(true);
 		// Cheats
 		{
 			DisabledScope _{settings.network.online || settings.raHardcoreMode};
@@ -714,7 +729,7 @@ static void gui_display_detailed_commands()
 
 static void gui_display_game_menu()
 {
-	enum Action { Resume, Save, Load, Controllers, Settings, Disc, Screenshot, Restart, Vmu, Library, More };
+	enum Action { Resume, Save, Load, Controllers, Settings, Disc, Screenshot, Restart, Vmu, Library, More, Dismiss };
 	struct Tile { const char* icon; const char* label; };
 	const Tile tiles[] = {
 		{ ICON_FA_PLAY, T("Resume game") },
@@ -770,7 +785,7 @@ static void gui_display_game_menu()
 		ImGui::SameLine();
 		ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
 		if (ImGui::SmallButton("x##close-game-menu"))
-			action = Resume;
+			action = Dismiss;
 		ImGui::PopItemFlag();
 		ImGui::TextColored(ImVec4(.40f, .40f, .40f, 1.f), "%s",
 				commandLineStart && !session::configDir().empty() ? "ARCADIA / HOLLY" : "HOLLY");
@@ -814,16 +829,17 @@ static void gui_display_game_menu()
 			dl->PopClipRect();
 			ImGui::PopID();
 		}
-		if (ImGui::IsWindowFocused() && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))
-			action = Resume;
+		if (ImGui::IsWindowFocused() && (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)
+				|| ImGui::Shortcut(ImGuiKey_Escape)))
+			action = Dismiss;
 	}
 	ImGui::End();
 
 	switch (action)
 	{
 	case Resume:
-		GamepadDevice::load_system_mappings();
-		gui_setState(GuiState::Closed);
+	case Dismiss:
+		closeGameMenu(action == Resume);
 		break;
 	case Save:
 		if (dc_savestateAllowed()) {
@@ -1874,6 +1890,8 @@ void gui_setState(GuiState newState)
 {
 	if (newState != GuiState::Commands)
 		showDetailedGameMenu = false;
+	if (newState == GuiState::Closed || newState == GuiState::Pause || newState == GuiState::Main)
+		gameMenuOpenedFromPause = false;
 	gui_state = newState;
 	if (newState == GuiState::Closed)
 	{

@@ -61,6 +61,7 @@ static inline void centerNextWindow()
 }
 
 void fullScreenWindow(bool modal);
+void centeredGamePanel();
 void windowDragScroll();
 
 class BackgroundGameLoader

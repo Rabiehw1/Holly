@@ -402,6 +402,18 @@ void fullScreenWindow(bool modal)
 	ImGui::SetNextWindowSize(ImVec2(ImGui::GetIO().DisplaySize.x - insetLeft - insetRight, ImGui::GetIO().DisplaySize.y - insetTop - insetBottom));
 }
 
+void centeredGamePanel()
+{
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	const float width = std::max(1.f, viewport->WorkSize.x - insetLeft - insetRight);
+	const float height = std::max(1.f, viewport->WorkSize.y - insetTop - insetBottom);
+	const ImVec2 center = viewport->GetWorkCenter()
+			+ ImVec2((insetLeft - insetRight) * .5f, (insetTop - insetBottom) * .5f);
+	ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(.5f, .5f));
+	ImGui::SetNextWindowSize(ImVec2(std::max(1.f, std::min(uiScaled(960), width * .88f)),
+			std::max(1.f, std::min(uiScaled(580), height * .88f))));
+}
+
 static void computeScrollSpeed(float &v)
 {
 	constexpr float friction = 3.f;
