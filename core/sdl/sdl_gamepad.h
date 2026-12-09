@@ -24,6 +24,7 @@ class SDLGamepad : public GamepadDevice
 public:
 	SDLGamepad(int maple_port, int joystick_idx, SDL_Joystick *sdl_joystick);
 	void set_maple_port(int port) override;
+	bool gamepad_btn_input(u32 code, bool pressed) override;
 
 	void rumble(float power, float inclination, u32 duration_ms) override;
 	void update_rumble() override;

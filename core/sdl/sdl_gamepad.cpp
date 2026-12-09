@@ -18,6 +18,7 @@
 #include "stdclass.h"
 #include "sdl_mappingparser.h"
 #include "oslib/i18n.h"
+#include "ui/gui.h"
 #include <cmath>
 
 std::map<SDL_JoystickID, std::shared_ptr<SDLGamepad>> SDLGamepad::sdl_gamepads;
@@ -641,6 +642,21 @@ const char *SDLGamepad::get_axis_name(u32 code)
 			}
 		}
 	return nullptr;
+}
+
+bool SDLGamepad::gamepad_btn_input(u32 code, bool pressed)
+{
+	if (sdl_controller != nullptr && settings.platform.isConsole())
+	{
+		const auto guide = SDL_GameControllerGetBindForButton(sdl_controller, SDL_CONTROLLER_BUTTON_GUIDE);
+		if (guide.bindType == SDL_CONTROLLER_BINDTYPE_BUTTON && code == (u32)guide.value.button)
+		{
+			if (pressed)
+				gui_open_settings();
+			return true;
+		}
+	}
+	return GamepadDevice::gamepad_btn_input(code, pressed);
 }
 
 std::shared_ptr<InputMapping> SDLGamepad::getDefaultMapping() {
