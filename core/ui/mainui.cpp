@@ -29,8 +29,8 @@
 #include "oslib/i18n.h"
 
 #ifdef TEST_AUTOMATION
+#include "input/gamepad_device.h"
 #include "rend/TexCache.h"
-#include <atomic>
 #endif
 
 #include <chrono>
@@ -99,24 +99,25 @@ void mainui_term()
 }
 
 #ifdef TEST_AUTOMATION
-extern std::atomic_bool do_screenshot;
-extern std::atomic_bool replay_finished;
-
 static void captureReplayFrame()
 {
-	if (!do_screenshot.exchange(false))
+	ReplayCapture request = replayCapture.exchange(ReplayCapture::None);
+	if (request == ReplayCapture::None)
 		return;
 
 	std::vector<u8> pixels;
 	int width = 640;
 	int height = 0;
-	if (renderer == nullptr || !renderer->GetLastFrame(pixels, width, height) || pixels.empty())
+	bool finalFrame = request == ReplayCapture::Final;
+	if (renderer == nullptr || !renderer->GetLastFrame(pixels, width, height) || pixels.empty()
+			|| !dump_screenshot(pixels.data(), width, height, finalFrame))
 	{
-		do_screenshot = true;
+		// A final request can arrive while the render thread handles a checkpoint.
+		ReplayCapture pending = ReplayCapture::None;
+		replayCapture.compare_exchange_strong(pending, request);
 		return;
 	}
-	dump_screenshot(pixels.data(), width, height);
-	if (replay_finished)
+	if (finalFrame)
 		dc_exit();
 }
 #endif

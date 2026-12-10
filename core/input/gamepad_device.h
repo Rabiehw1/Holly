@@ -286,6 +286,10 @@ private:
 };
 
 #ifdef TEST_AUTOMATION
+#include <atomic>
+
+enum class ReplayCapture { None, Checkpoint, Final };
+extern std::atomic<ReplayCapture> replayCapture;
 void replay_input();
 #endif
 

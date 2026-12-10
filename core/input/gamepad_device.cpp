@@ -914,8 +914,7 @@ FILE *replay_file;
 u64 next_event;
 u32 next_port;
 u32 next_kcode;
-std::atomic_bool do_screenshot;
-std::atomic_bool replay_finished;
+std::atomic<ReplayCapture> replayCapture { ReplayCapture::None };
 static char next_action[32];
 
 void replay_input()
@@ -945,7 +944,7 @@ void replay_input()
 		if (next_event > 0)
 		{
 			if (strcmp(next_action, "capture") == 0)
-				do_screenshot = true;
+				replayCapture = ReplayCapture::Checkpoint;
 			else if (strcmp(next_action, "rt") == 0)
 				rt[next_port] = static_cast<u16>(next_kcode);
 			else if (strcmp(next_action, "lt") == 0)
@@ -959,15 +958,17 @@ void replay_input()
 		}
 
 		unsigned long long event;
-		if (fscanf(replay_file, "%llu %31s %x %x", &event, next_action, &next_port, &next_kcode) != 4 || next_port >= 4)
+		int fields = fscanf(replay_file, "%llu %31s %x %x", &event, next_action, &next_port, &next_kcode);
+		if (fields == EOF && !ferror(replay_file))
 		{
 			fclose(replay_file);
 			replay_file = NULL;
 			NOTICE_LOG(INPUT, "Input replay terminated");
-			replay_finished = true;
-			do_screenshot = true;
+			replayCapture = ReplayCapture::Final;
 			break;
 		}
+		if (fields != 4 || next_port >= 4)
+			die("Invalid input replay event");
 		next_event = event;
 	}
 }
