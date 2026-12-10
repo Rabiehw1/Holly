@@ -204,7 +204,6 @@ private:
 	bool InitDevice();
 	bool InitInstance(const char** extensions, uint32_t extensions_count);
 	void InitImgui();
-	void DoSwapAutomation();
 	void DrawFrame(vk::ImageView imageView, const vk::Extent2D& extent, float aspectRatio);
 	vk::SurfaceKHR GetSurface() const { return *surface; }
 

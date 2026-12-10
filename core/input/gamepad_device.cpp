@@ -52,6 +52,7 @@ std::mutex GamepadDevice::_gamepads_mutex;
 
 #ifdef TEST_AUTOMATION
 #include "hw/sh4/sh4_sched.h"
+#include <atomic>
 #include <cstdio>
 static FILE *record_input;
 #endif
@@ -92,7 +93,7 @@ bool GamepadDevice::handleButtonInput(int port, DreamcastKey key, bool pressed)
 			kcode[port] |= key;
 #ifdef TEST_AUTOMATION
 		if (record_input != NULL)
-			fprintf(record_input, "%ld button %x %04x\n", sh4_sched_now64(), port, kcode[port]);
+			fprintf(record_input, "%llu button %x %04x\n", static_cast<unsigned long long>(sh4_sched_now64()), port, kcode[port]);
 #endif
 	}
 	else
@@ -780,7 +781,7 @@ static FILE *get_record_input(bool write)
 	if (!write && !config::loadBool("record", "replay_input", false))
 		return NULL;
 	std::string game_dir = settings.content.path;
-	size_t slash = game_dir.find_last_of("/");
+	size_t slash = game_dir.find_last_of("/\\");
 	size_t dot = game_dir.find_last_of(".");
 	std::string input_file = "scripts/" + game_dir.substr(slash + 1, dot - slash) + "input";
 	return nowide::fopen(input_file.c_str(), write ? "w" : "r");
@@ -913,7 +914,8 @@ FILE *replay_file;
 u64 next_event;
 u32 next_port;
 u32 next_kcode;
-bool do_screenshot;
+std::atomic<ReplayCapture> replayCapture { ReplayCapture::None };
+static char next_action[32];
 
 void replay_input()
 {
@@ -927,9 +929,9 @@ void replay_input()
 	{
 		// Account for the swirl time
 		if (config::Broadcast == 0)
-			now = std::max((int64_t)now - 2152626532L, 0L);
+			now = std::max<int64_t>((int64_t)now - 2152626532LL, 0);
 		else
-			now = std::max((int64_t)now - 2191059108L, 0L);
+			now = std::max<int64_t>((int64_t)now - 2191059108LL, 0);
 	}
 	if (replay_file == NULL)
 	{
@@ -940,17 +942,34 @@ void replay_input()
 	while (next_event <= now)
 	{
 		if (next_event > 0)
-			kcode[next_port] = next_kcode;
+		{
+			if (strcmp(next_action, "capture") == 0)
+				replayCapture = ReplayCapture::Checkpoint;
+			else if (strcmp(next_action, "rt") == 0)
+				rt[next_port] = static_cast<u16>(next_kcode);
+			else if (strcmp(next_action, "lt") == 0)
+				lt[next_port] = static_cast<u16>(next_kcode);
+			else if (strcmp(next_action, "xaxis") == 0)
+				joyx[next_port] = static_cast<s16>(next_kcode);
+			else if (strcmp(next_action, "yaxis") == 0)
+				joyy[next_port] = static_cast<s16>(next_kcode);
+			else if (strcmp(next_action, "button") == 0)
+				kcode[next_port] = next_kcode;
+		}
 
-		char action[32];
-		if (fscanf(replay_file, "%ld %s %x %x\n", &next_event, action, &next_port, &next_kcode) != 4)
+		unsigned long long event;
+		int fields = fscanf(replay_file, "%llu %31s %x %x", &event, next_action, &next_port, &next_kcode);
+		if (fields == EOF && !ferror(replay_file))
 		{
 			fclose(replay_file);
 			replay_file = NULL;
 			NOTICE_LOG(INPUT, "Input replay terminated");
-			do_screenshot = true;
+			replayCapture = ReplayCapture::Final;
 			break;
 		}
+		if (fields != 4 || next_port >= 4)
+			die("Invalid input replay event");
+		next_event = event;
 	}
 }
 #endif

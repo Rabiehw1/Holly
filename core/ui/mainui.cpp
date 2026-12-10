@@ -28,6 +28,11 @@
 #include "profiler/fc_profiler.h"
 #include "oslib/i18n.h"
 
+#ifdef TEST_AUTOMATION
+#include "input/gamepad_device.h"
+#include "rend/TexCache.h"
+#endif
+
 #include <chrono>
 #include <thread>
 
@@ -93,6 +98,30 @@ void mainui_term()
 	rend_term_renderer();
 }
 
+#ifdef TEST_AUTOMATION
+static void captureReplayFrame()
+{
+	ReplayCapture request = replayCapture.exchange(ReplayCapture::None);
+	if (request == ReplayCapture::None)
+		return;
+
+	std::vector<u8> pixels;
+	int width = 640;
+	int height = 0;
+	bool finalFrame = request == ReplayCapture::Final;
+	if (renderer == nullptr || !renderer->GetLastFrame(pixels, width, height) || pixels.empty()
+			|| !dump_screenshot(pixels.data(), width, height, finalFrame))
+	{
+		// A final request can arrive while the render thread handles a checkpoint.
+		ReplayCapture pending = ReplayCapture::None;
+		replayCapture.compare_exchange_strong(pending, request);
+		return;
+	}
+	if (finalFrame)
+		dc_exit();
+}
+#endif
+
 void mainui_loop(bool forceStart)
 {
 	ThreadName _("Holly-rend");
@@ -113,6 +142,13 @@ void mainui_loop(bool forceStart)
 				forceReinit = true;
 			}
 		}
+
+#ifdef TEST_AUTOMATION
+		captureReplayFrame();
+		if (!mainui_enabled)
+			break;
+#endif
+
 		if (imguiDriver == nullptr)
 			forceReinit = true;
 
