@@ -1262,10 +1262,19 @@ void BaseTextureCacheData::invalidate()
 
 #ifdef TEST_AUTOMATION
 #include <stb_image_write.h>
+#include <atomic>
+#include <cstdio>
 
 void dump_screenshot(u8 *buffer, u32 width, u32 height, bool alpha, u32 rowPitch, bool invertY)
 {
 	stbi_flip_vertically_on_write((int)invertY);
-	stbi_write_png("screenshot.png", width, height, alpha ? 4 : 3, buffer, rowPitch);
+	extern std::atomic_bool replay_finished;
+	static unsigned frameNumber;
+	char filename[40];
+	if (replay_finished)
+		snprintf(filename, sizeof(filename), "screenshot.png");
+	else
+		snprintf(filename, sizeof(filename), "screenshot-%03u.png", ++frameNumber);
+	stbi_write_png(filename, width, height, alpha ? 4 : 3, buffer, rowPitch);
 }
 #endif

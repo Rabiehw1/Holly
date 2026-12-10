@@ -52,6 +52,7 @@ std::mutex GamepadDevice::_gamepads_mutex;
 
 #ifdef TEST_AUTOMATION
 #include "hw/sh4/sh4_sched.h"
+#include <atomic>
 #include <cstdio>
 static FILE *record_input;
 #endif
@@ -92,7 +93,7 @@ bool GamepadDevice::handleButtonInput(int port, DreamcastKey key, bool pressed)
 			kcode[port] |= key;
 #ifdef TEST_AUTOMATION
 		if (record_input != NULL)
-			fprintf(record_input, "%ld button %x %04x\n", sh4_sched_now64(), port, kcode[port]);
+			fprintf(record_input, "%llu button %x %04x\n", static_cast<unsigned long long>(sh4_sched_now64()), port, kcode[port]);
 #endif
 	}
 	else
@@ -913,7 +914,9 @@ FILE *replay_file;
 u64 next_event;
 u32 next_port;
 u32 next_kcode;
-bool do_screenshot;
+std::atomic_bool do_screenshot;
+std::atomic_bool replay_finished;
+static char next_action[32];
 
 void replay_input()
 {
@@ -940,15 +943,28 @@ void replay_input()
 	while (next_event <= now)
 	{
 		if (next_event > 0)
-			kcode[next_port] = next_kcode;
+		{
+			if (strcmp(next_action, "capture") == 0)
+				do_screenshot = true;
+			else if (strcmp(next_action, "rt") == 0)
+				rt[next_port] = static_cast<u16>(next_kcode);
+			else if (strcmp(next_action, "lt") == 0)
+				lt[next_port] = static_cast<u16>(next_kcode);
+			else if (strcmp(next_action, "xaxis") == 0)
+				joyx[next_port] = static_cast<s16>(next_kcode);
+			else if (strcmp(next_action, "yaxis") == 0)
+				joyy[next_port] = static_cast<s16>(next_kcode);
+			else if (strcmp(next_action, "button") == 0)
+				kcode[next_port] = next_kcode;
+		}
 
-		char action[32];
 		unsigned long long event;
-		if (fscanf(replay_file, "%llu %31s %x %x", &event, action, &next_port, &next_kcode) != 4 || next_port >= 4)
+		if (fscanf(replay_file, "%llu %31s %x %x", &event, next_action, &next_port, &next_kcode) != 4 || next_port >= 4)
 		{
 			fclose(replay_file);
 			replay_file = NULL;
 			NOTICE_LOG(INPUT, "Input replay terminated");
+			replay_finished = true;
 			do_screenshot = true;
 			break;
 		}

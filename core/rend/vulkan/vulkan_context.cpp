@@ -1,3 +1,4 @@
+#include <atomic>
 /*
     Created on: Oct 2, 2019
 
@@ -1287,9 +1288,10 @@ void VulkanContext::term()
 void VulkanContext::DoSwapAutomation()
 {
 #ifdef TEST_AUTOMATION
-	extern bool do_screenshot;
+	extern std::atomic_bool do_screenshot;
+	extern std::atomic_bool replay_finished;
 
-	if (do_screenshot)
+	if (do_screenshot.exchange(false))
 	{
 		bool supportsBlit = true;
 		vk::FormatProperties properties;
@@ -1397,6 +1399,8 @@ void VulkanContext::DoSwapAutomation()
 
 			device->unmapMemory(*deviceMemory);
 		}
+		if (!replay_finished)
+			return;
 		dc_exit();
 		holly_term();
 		exit(0);
