@@ -2,7 +2,7 @@ name: Holly compatibility replay runner
 on:
   push:
     branches:
-      - validation-holly-checkpoints
+      - validation-holly-replay-capture
 permissions:
   contents: read
 jobs:
@@ -29,6 +29,6 @@ jobs:
           cmake --build build --config Release --target install
       - uses: actions/upload-artifact@v4
         with:
-          name: holly-checkpoint-windows
+          name: holly-replay-capture-windows
           path: artifact/bin/
           if-no-files-found: error

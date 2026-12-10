@@ -28,6 +28,11 @@
 #include "profiler/fc_profiler.h"
 #include "oslib/i18n.h"
 
+#ifdef TEST_AUTOMATION
+#include "rend/TexCache.h"
+#include <atomic>
+#endif
+
 #include <chrono>
 #include <thread>
 
@@ -93,6 +98,29 @@ void mainui_term()
 	rend_term_renderer();
 }
 
+#ifdef TEST_AUTOMATION
+extern std::atomic_bool do_screenshot;
+extern std::atomic_bool replay_finished;
+
+static void captureReplayFrame()
+{
+	if (!do_screenshot.exchange(false))
+		return;
+
+	std::vector<u8> pixels;
+	int width = 640;
+	int height = 0;
+	if (renderer == nullptr || !renderer->GetLastFrame(pixels, width, height) || pixels.empty())
+	{
+		do_screenshot = true;
+		return;
+	}
+	dump_screenshot(pixels.data(), width, height);
+	if (replay_finished)
+		dc_exit();
+}
+#endif
+
 void mainui_loop(bool forceStart)
 {
 	ThreadName _("Holly-rend");
@@ -113,6 +141,13 @@ void mainui_loop(bool forceStart)
 				forceReinit = true;
 			}
 		}
+
+#ifdef TEST_AUTOMATION
+		captureReplayFrame();
+		if (!mainui_enabled)
+			break;
+#endif
+
 		if (imguiDriver == nullptr)
 			forceReinit = true;
 

@@ -1,4 +1,3 @@
-#include <atomic>
 #include "glcache.h"
 #include "gles.h"
 #include "quad.h"
@@ -407,8 +406,6 @@ GLuint paletteTextureId;
 void do_swap_automation()
 {
 	static FILE* video_file = fopen(config::loadStr("record", "rawvid").c_str(), "wb");
-	extern std::atomic_bool do_screenshot;
-	extern std::atomic_bool replay_finished;
 
 	GlFramebuffer *framebuffer = gl.ofbo2.ready ? gl.ofbo2.framebuffer.get() : gl.ofbo.framebuffer.get();
 	if (framebuffer == nullptr)
@@ -425,23 +422,6 @@ void do_swap_automation()
 		fflush(video_file);
 	}
 
-	if (do_screenshot.exchange(false))
-	{
-		u8* img = new u8[bytesz];
-		
-		framebuffer->bind(GL_READ_FRAMEBUFFER);
-		glPixelStorei(GL_PACK_ALIGNMENT, 1);
-		glReadPixels(0, 0, framebuffer->getWidth(), framebuffer->getHeight(), GL_RGB, GL_UNSIGNED_BYTE, img);
-		dump_screenshot(img, framebuffer->getWidth(), framebuffer->getHeight());
-		delete[] img;
-		if (!replay_finished)
-			return;
-		dc_exit();
-		void sdl_window_destroy();
-		sdl_window_destroy(); // avoid crash
-		holly_term();
-		exit(0);
-	}
 }
 
 #endif
