@@ -780,7 +780,7 @@ static FILE *get_record_input(bool write)
 	if (!write && !config::loadBool("record", "replay_input", false))
 		return NULL;
 	std::string game_dir = settings.content.path;
-	size_t slash = game_dir.find_last_of("/");
+	size_t slash = game_dir.find_last_of("/\\");
 	size_t dot = game_dir.find_last_of(".");
 	std::string input_file = "scripts/" + game_dir.substr(slash + 1, dot - slash) + "input";
 	return nowide::fopen(input_file.c_str(), write ? "w" : "r");
@@ -927,9 +927,9 @@ void replay_input()
 	{
 		// Account for the swirl time
 		if (config::Broadcast == 0)
-			now = std::max((int64_t)now - 2152626532L, 0L);
+			now = std::max<int64_t>((int64_t)now - 2152626532LL, 0);
 		else
-			now = std::max((int64_t)now - 2191059108L, 0L);
+			now = std::max<int64_t>((int64_t)now - 2191059108LL, 0);
 	}
 	if (replay_file == NULL)
 	{
@@ -943,7 +943,8 @@ void replay_input()
 			kcode[next_port] = next_kcode;
 
 		char action[32];
-		if (fscanf(replay_file, "%ld %s %x %x\n", &next_event, action, &next_port, &next_kcode) != 4)
+		unsigned long long event;
+		if (fscanf(replay_file, "%llu %31s %x %x", &event, action, &next_port, &next_kcode) != 4 || next_port >= 4)
 		{
 			fclose(replay_file);
 			replay_file = NULL;
@@ -951,6 +952,7 @@ void replay_input()
 			do_screenshot = true;
 			break;
 		}
+		next_event = event;
 	}
 }
 #endif
