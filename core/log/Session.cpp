@@ -22,6 +22,8 @@
 #include "version.h"
 #include <nowide/cstdio.hpp>
 #include <nowide/cstdlib.hpp>
+#include <cerrno>
+#include <nowide/convert.hpp>
 #include <cstring>
 #include <ctime>
 #include <exception>
@@ -148,8 +150,56 @@ static int processId()
 #endif
 }
 
-// Writes last-session.json through a temporary file, so a reader never sees
-// half of it.
+// The caller holds lock. Never remove the last known good status first.
+static bool replaceFile(const std::string& path, const std::string& body)
+{
+	static unsigned serial = 0;
+	std::string tmp;
+	FILE *f = nullptr;
+	for (int attempt = 0; attempt < 32; ++attempt)
+	{
+		tmp = path + "." + std::to_string(processId()) + "." + std::to_string(++serial) + ".tmp";
+		f = nowide::fopen(tmp.c_str(), "wbx");
+		if (f != nullptr || errno != EEXIST)
+			break;
+	}
+	if (f == nullptr)
+		return false;
+	bool ok = fwrite(body.data(), 1, body.size(), f) == body.size() && fflush(f) == 0;
+	if (fclose(f) != 0)
+		ok = false;
+#ifdef _WIN32
+	if (ok)
+		ok = MoveFileExW(nowide::widen(tmp).c_str(), nowide::widen(path).c_str(),
+				MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+	if (ok)
+		ok = nowide::rename(tmp.c_str(), path.c_str()) == 0;
+#endif
+	if (!ok)
+		nowide::remove(tmp.c_str());
+	return ok;
+}
+
+static void snapshotStatus()
+{
+	FILE *f = nowide::fopen((logsDir + "last-session.json").c_str(), "rb");
+	if (f == nullptr)
+		return;
+	std::string body;
+	char buf[4096];
+	while (body.size() < 1024 * 1024)
+	{
+		size_t n = fread(buf, 1, sizeof(buf), f);
+		body.append(buf, n);
+		if (n < sizeof(buf))
+			break;
+	}
+	bool complete = feof(f) && !ferror(f);
+	if (fclose(f) == 0 && complete && !body.empty())
+		replaceFile(logsDir + "last-session.prev.json", body);
+}
+
 static void writeStatus(const std::string& ended)
 {
 	if (logsDir.empty())
@@ -166,15 +216,7 @@ static void writeStatus(const std::string& ended)
 		"  \"game\": " + jsonString(game) + ",\n"
 		"  \"log\": \"holly.log\"\n"
 		"}\n";
-	std::string path = logsDir + "last-session.json";
-	std::string tmp = path + ".new";
-	FILE *f = nowide::fopen(tmp.c_str(), "wb");
-	if (f == nullptr)
-		return;
-	fwrite(body.data(), 1, body.size(), f);
-	fclose(f);
-	nowide::remove(path.c_str());
-	nowide::rename(tmp.c_str(), path.c_str());
+	replaceFile(logsDir + "last-session.json", body);
 }
 
 static void rotate(const char *name, const char *prevName)
@@ -229,7 +271,7 @@ void start(const std::string& defaultConfigDir)
 		makeDirs(argConfigDir + "data");
 	makeDirs(logsDir);
 	rotate("holly.log", "holly.prev.log");
-	rotate("last-session.json", "last-session.prev.json");
+	snapshotStatus();
 	holly_log = logsDir + "holly.log";
 	started = now();
 	state = "running";
@@ -261,7 +303,7 @@ void fail(const char *newState, const std::string& newDetail)
 {
 	// May run inside a crash handler: don't wait forever on the lock.
 	std::unique_lock<std::mutex> lk(lock, std::try_to_lock);
-	if (state != "running")
+	if (!lk.owns_lock() || state != "running")
 		return;
 	state = newState;
 	detail = newDetail;
