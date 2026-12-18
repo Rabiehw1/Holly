@@ -84,6 +84,8 @@ jobs:
     - name: Package
       shell: bash
       run: |
+        mkdir -p artifact/bin/data
+        printf '1\n' > artifact/bin/data/arcadia-startup-v1
         cp LICENSE artifact/bin/LICENSE.txt
         cd artifact/bin
         7z a "../../holly-${{ needs.tag.outputs.version }}-windows-x86_64.zip" .

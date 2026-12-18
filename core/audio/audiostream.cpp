@@ -48,8 +48,10 @@ AudioBackend *AudioBackend::getBackend(const std::string& slug)
 	return nullptr;
 }
 
+#include "power-on.h"
 void WriteSample(s16 r, s16 l)
 {
+	if (power_on_active()) l = r = 0;
 	Buffer[writePtr].r = r * config::AudioVolume.dbPower();
 	Buffer[writePtr].l = l * config::AudioVolume.dbPower();
 

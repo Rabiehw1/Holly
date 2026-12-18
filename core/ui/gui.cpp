@@ -18,6 +18,7 @@
  */
 #include "log/Session.h"
 #include "gui.h"
+#include "power-on.h"
 #include "rend/osd.h"
 #include "cfg/cfg.h"
 #include "imgui.h"
@@ -1554,6 +1555,41 @@ static void gui_display_loadscreen()
     ImGui::End();
 }
 
+// Both loading UI and guest OSD use the active graphics driver's texture
+// store. No extra OS window, display mode change or second swapchain.
+static void drawOpening()
+{
+#ifdef HOLLY_POWER_ON
+	if (!power_on_active()) return;
+	auto *draw = ImGui::GetForegroundDrawList();
+	auto size = ImGui::GetIO().DisplaySize;
+	draw->AddRectFilled({0, 0}, size, IM_COL32_BLACK);
+	if (power_on_pixels() == nullptr) return;
+	static unsigned last;
+	ImTextureID id = imguiDriver->getTexture("arcadia-power-on");
+	if (last != power_on_serial() || id == ImTextureID{}) {
+		id = imguiDriver->updateTexture("arcadia-power-on", power_on_pixels(), 1280, 720, false);
+		last = power_on_serial();
+	}
+	if (id != ImTextureID{}) {
+		const float scale = (std::min)(size.x / 1280.f, size.y / 720.f);
+		const float x = (size.x - 1280.f * scale) / 2;
+		const float y = (size.y - 720.f * scale) / 2;
+		draw->AddImage(id, {x, y}, {size.x - x, size.y - y});
+	}
+#endif
+}
+
+void gui_display_opening()
+{
+	const LockGuard lock(guiMutex);
+	gui_newFrame();
+	ImGui::NewFrame();
+	drawOpening();
+	ImGui::Render();
+	gui_endFrame(true);
+}
+
 void gui_display_ui()
 {
 	FC_PROFILE_SCOPE;
@@ -1646,6 +1682,7 @@ void gui_display_ui()
 		break;
 	}
 	error_popup();
+	drawOpening();
     ImGui::Render();
 	gui_endFrame(gui_open);
 	uiThreadRunner.execTasks();
@@ -1715,6 +1752,7 @@ void gui_draw_osd()
 	if (!settings.raHardcoreMode)
 		lua::overlay();
 	vgamepad::draw();
+	drawOpening();
     ImGui::Render();
 	uiThreadRunner.execTasks();
 }

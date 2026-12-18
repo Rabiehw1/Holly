@@ -352,6 +352,8 @@ bool sdl_queue_open_file(const char *path)
 	return true;
 }
 
+#include "power-on.h"
+
 void input_sdl_handle()
 {
 	SDLGamepad::UpdateRumble();
@@ -359,6 +361,10 @@ void input_sdl_handle()
 	SDL_Event event;
 	while (SDL_PollEvent(&event))
 	{
+		if (power_on_active() && (event.type == SDL_JOYBUTTONDOWN || event.type == SDL_JOYBUTTONUP
+				|| event.type == SDL_JOYHATMOTION || event.type == SDL_JOYAXISMOTION
+				|| event.type == SDL_KEYDOWN || event.type == SDL_KEYUP))
+			continue;
 		if (event.type == openFileEventType())
 		{
 			gui_start_game((const char *)event.user.data1);

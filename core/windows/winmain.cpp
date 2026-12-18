@@ -36,6 +36,7 @@
 #include "sdl/sdl.h"
 #include "emulator.h"
 #include "log/Session.h"
+#include "power-on.h"
 #include "ui/mainui.h"
 #include "oslib/directory.h"
 #include "oslib/i18n.h"
@@ -318,6 +319,7 @@ int remove(char const *name)
 int main(int argc, char* argv[])
 {
 	nowide::args _(argc, argv);
+	power_on_args(&argc, argv);
 	session::parseArgs(argc, argv);
 
 	WSADATA wsaData;
