@@ -3,30 +3,42 @@ name: Holly release
 # Every push to master becomes a release, tagged v<series>.<run number>
 # (series in .github/release-series). Assets and the manifest format are
 # described in README.md, "Launching, logs and releases".
+#
+# Pushes to other branches (and manual runs on them) build the Windows ZIP
+# and the boot ROM as temporary workflow artifacts only: tagging and
+# publishing run only for master, whether pushed or started by hand. Every
+# job builds the triggering commit (github.sha), so a branch that moves
+# during the run can't change what is released. Jobs are read-only except
+# tag and publish; actions are pinned to reviewed commits.
 
 on:
   push:
     branches:
-      - master
+      - '**'
   workflow_dispatch:
 
 concurrency:
-  group: holly-release
+  group: holly-release-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tag:
     name: Tag version
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
+        persist-credentials: false
+        ref: ${{ github.sha }}
         sparse-checkout: .github
     - name: Create tag
       id: version
@@ -55,6 +67,8 @@ jobs:
   windows:
     name: Build Windows x86-64
     needs: tag
+    # Runs for every branch; on master only after the tag exists.
+    if: ${{ !cancelled() && (needs.tag.result == 'success' || (needs.tag.result == 'skipped' && github.ref != 'refs/heads/master')) }}
     runs-on: windows-2022
     defaults:
       run:
@@ -64,12 +78,13 @@ jobs:
       run: |
         choco install directx-sdk
         echo DXSDK_DIR=C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)>> %GITHUB_ENV%
-    - uses: ilammy/msvc-dev-cmd@v1
+    - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
       with:
         arch: x64
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
-        ref: ${{ needs.tag.outputs.tag }}
+        persist-credentials: false
+        ref: ${{ github.sha }}
         fetch-depth: 0
         submodules: recursive
     - name: Build
@@ -80,7 +95,9 @@ jobs:
       shell: bash
       run: |
         test -f artifact/bin/holly.exe
-        grep -a -q "v${{ needs.tag.outputs.version }}" artifact/bin/holly.exe
+        if [ -n "${{ needs.tag.outputs.version }}" ]; then
+          grep -a -q "v${{ needs.tag.outputs.version }}" artifact/bin/holly.exe
+        fi
     - name: Package
       shell: bash
       run: |
@@ -88,50 +105,66 @@ jobs:
         printf '1\n' > artifact/bin/data/arcadia-startup-v1
         cp LICENSE artifact/bin/LICENSE.txt
         cd artifact/bin
-        7z a "../../holly-${{ needs.tag.outputs.version }}-windows-x86_64.zip" .
-    - uses: actions/upload-artifact@v4
+        7z a "../../holly-${{ needs.tag.outputs.version || github.sha }}-windows-x86_64.zip" .
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
         name: holly-windows-x86_64
-        path: holly-${{ needs.tag.outputs.version }}-windows-x86_64.zip
+        path: holly-${{ needs.tag.outputs.version || github.sha }}-windows-x86_64.zip
+        # Branch builds are for testing; release builds are kept by the release.
+        retention-days: ${{ github.ref == 'refs/heads/master' && 30 || 7 }}
 
   bootrom:
     name: Build clean-room boot ROM
     needs: tag
+    if: ${{ !cancelled() && (needs.tag.result == 'success' || (needs.tag.result == 'skipped' && github.ref != 'refs/heads/master')) }}
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
-        ref: ${{ needs.tag.outputs.tag }}
+        persist-credentials: false
+        ref: ${{ github.sha }}
         sparse-checkout: bootrom
     - name: Install SH-4 compiler
       run: sudo apt-get update && sudo apt-get install -y gcc-sh4-linux-gnu
     - name: Build
       run: |
-        make -C bootrom VERSION=${{ needs.tag.outputs.version }}
-        cp bootrom/build/holly-bootrom.bin holly-bootrom-${{ needs.tag.outputs.version }}.bin
-    - uses: actions/upload-artifact@v4
+        make -C bootrom VERSION=${{ needs.tag.outputs.version || 'dev' }}
+        cp bootrom/build/holly-bootrom.bin holly-bootrom-${{ needs.tag.outputs.version || github.sha }}.bin
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
         name: holly-bootrom
-        path: holly-bootrom-${{ needs.tag.outputs.version }}.bin
+        path: holly-bootrom-${{ needs.tag.outputs.version || github.sha }}.bin
+        retention-days: ${{ github.ref == 'refs/heads/master' && 30 || 7 }}
 
   publish:
     name: Publish release
     needs: [tag, windows, bootrom]
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       VERSION: ${{ needs.tag.outputs.version }}
       TAG: ${{ needs.tag.outputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
-        ref: ${{ needs.tag.outputs.tag }}
+        persist-credentials: false
+        ref: ${{ github.sha }}
         fetch-depth: 0
-    - uses: actions/download-artifact@v4
+    - name: Check the tag is the built commit
+      run: |
+        tagged=$(git rev-parse "refs/tags/${TAG}^{commit}")
+        if [ "$tagged" != "${{ github.sha }}" ]; then
+          echo "::error::${TAG} points at ${tagged}, but this run built ${{ github.sha }}"
+          exit 1
+        fi
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
       with:
         name: holly-windows-x86_64
         path: release
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
       with:
         name: holly-bootrom
         path: release
