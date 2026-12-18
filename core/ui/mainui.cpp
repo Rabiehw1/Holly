@@ -88,8 +88,17 @@ bool mainui_rend_frame()
 	else
 	{
 		try {
-			if (!emu.render())
+			if (!emu.render()) {
+#ifdef HOLLY_POWER_ON
+				// Disc loading sometimes produces no guest swaps. Keep
+				// presenting the movie on its own clock in that case.
+				if (power_on_active() && imguiDriver && emu.running()) {
+					gui_display_opening();
+					return true;
+				}
+#endif
 				return false;
+			}
 #ifdef HOLLY_POWER_ON
 			if (power_on_active() && renderer && emu.running()) {
 				std::vector<u8> pixels;
