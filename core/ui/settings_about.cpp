@@ -16,7 +16,6 @@
     You should have received a copy of the GNU General Public License
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Modified 2026-12-18 to show upstream credits in Holly.
 #include "settings.h"
 #include "gui.h"
 #include "version.h"
@@ -56,10 +55,6 @@ void gui_settings_about()
 		ImGui::Text(T("Build Date: %s"), BUILD_DATE);
     }
 	ImGui::Spacing();
-    header(T("Credits"));
-    ImGui::TextWrapped("Based on Flycast by flyinghead and contributors (GPL-2.0+), derived from reicast.");
-    ImGui::TextWrapped("Arcade and console artwork service provided by flyinghead.github.io/flycast-content.");
-    ImGui::Spacing();
     header(T("Platform"));
     {
     	ImGui::Text(T("CPU: %s"),
