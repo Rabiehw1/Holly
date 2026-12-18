@@ -25,6 +25,7 @@ public:
 	SDLGamepad(int maple_port, int joystick_idx, SDL_Joystick *sdl_joystick);
 	void set_maple_port(int port) override;
 	bool hasMenuGuide() const override;
+	void menuGuide(bool pressed);
 	bool gamepad_btn_input(u32 code, bool pressed) override;
 
 	void rumble(float power, float inclination, u32 duration_ms) override;
@@ -102,6 +103,7 @@ private:
 	SDL_Joystick* sdl_joystick;
 	float vib_inclination = 0;
 	SDL_GameController *sdl_controller = nullptr;
+	bool guideHeld = false;
 	static std::map<SDL_JoystickID, std::shared_ptr<SDLGamepad>> sdl_gamepads;
 	SDL_Haptic *haptic = nullptr;
 	bool hapticRumble = false;

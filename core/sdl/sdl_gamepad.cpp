@@ -648,7 +648,17 @@ bool SDLGamepad::hasMenuGuide() const
 {
 	return sdl_controller != nullptr
 		&& SDL_GameControllerGetBindForButton(sdl_controller, SDL_CONTROLLER_BUTTON_GUIDE).bindType
-			== SDL_CONTROLLER_BINDTYPE_BUTTON;
+			!= SDL_CONTROLLER_BINDTYPE_NONE;
+}
+
+void SDLGamepad::menuGuide(bool pressed)
+{
+	// SDL can report the same press as both a joystick and a controller event.
+	if (guideHeld == pressed)
+		return;
+	guideHeld = pressed;
+	if (pressed && (gui_state == GuiState::Closed || gui_state == GuiState::Commands || gui_state == GuiState::Pause))
+		gui_open_settings();
 }
 
 bool SDLGamepad::gamepad_btn_input(u32 code, bool pressed)
@@ -658,8 +668,7 @@ bool SDLGamepad::gamepad_btn_input(u32 code, bool pressed)
 		const auto guide = SDL_GameControllerGetBindForButton(sdl_controller, SDL_CONTROLLER_BUTTON_GUIDE);
 		if (guide.bindType == SDL_CONTROLLER_BINDTYPE_BUTTON && code == (u32)guide.value.button)
 		{
-			if (pressed)
-				gui_open_settings();
+			menuGuide(pressed);
 			return true;
 		}
 	}

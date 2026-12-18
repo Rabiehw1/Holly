@@ -56,6 +56,12 @@ public:
 
 	void input(u8 scancode, bool pressed)
 	{
+#ifdef USE_SDL
+		// Escape also arrives via SDL_KEYDOWN. Do not pass it to a second mapping.
+		if (scancode == 0x29 && settings.platform.isConsole() && !settings.naomi.slave
+				&& (gui_state == GuiState::Closed || gui_state == GuiState::Commands || gui_state == GuiState::Pause))
+			return;
+#endif
 		u8 keycode;
 		if (settings.input.keyboardLangId != KeyboardLayout::US && scancode == 0x31)	// US: backslash and pipe
 			keycode = (u8)0x32;	// non-US: hash and tilde

@@ -16,6 +16,8 @@ Every push to `master` is built and published on [GitHub Releases](https://githu
 
 Holly follows the same conventions as Coppermine, so Arcadia can treat every console the same way.
 
+During a Dreamcast game, press **Xbox Guide** or **Esc** for the game menu. **Tab** remains the default remappable menu key.
+
 ### Command line
 
 ```

@@ -791,7 +791,7 @@ static void controller_mapping_popup(const std::shared_ptr<GamepadDevice>& gamep
 		char key_id[32];
 
 		if (!arcade_button_mode && gamepad->hasMenuGuide())
-			ImGui::TextWrapped("%s", T("Guide is reserved for the game menu. Press Guide to open it and B to resume. The default keyboard shortcut is Tab."));
+			ImGui::TextWrapped("%s", T("Guide is reserved for the game menu. Press Guide to open it and B to resume. Press Esc or use the default Tab binding."));
 
 		ImGui::BeginChild(ImGui::GetID("buttons"), ImVec2(0, 0), ImGuiChildFlags_FrameStyle, ImGuiWindowFlags_DragScrolling | ImGuiChildFlags_NavFlattened);
 

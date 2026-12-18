@@ -211,11 +211,14 @@ static void checkRawInput()
 
 void input_sdl_init()
 {
-	if (SDL_WasInit(SDL_INIT_JOYSTICK) == 0)
+	if (SDL_WasInit(SDL_INIT_GAMECONTROLLER) == 0)
 	{
 		// We want joystick events even if we loose focus
 		SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
 #ifdef _WIN32
+#ifdef SDL_HINT_JOYSTICK_THREAD
+		SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1");
+#endif
 		if (config::loadBool("input", "DisableXInput", false))
 		{
 			// Disable XInput for some old joysticks
@@ -235,8 +238,9 @@ void input_sdl_init()
 		if (rv > 0)
 			DEBUG_LOG(INPUT ,"%d mappings loaded from %s", rv, db.c_str());
 
-		if (SDL_InitSubSystem(SDL_INIT_JOYSTICK) < 0)
-			die("SDL: error initializing Joystick subsystem");
+		// Includes raw joysticks and enables logical Guide events for mapped controllers.
+		if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) < 0)
+			die("SDL: error initializing game controllers");
 	}
 	sdlDeInit.initialized = true;
 	if (SDL_WasInit(SDL_INIT_HAPTIC) == 0)
@@ -301,7 +305,7 @@ void input_sdl_quit()
 	sdl_mice.clear();
 	GamepadDevice::Unregister(sdl_keyboard);
 	sdl_keyboard.reset();
-	SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC);
+	SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC);
 }
 
 inline void SDLMouse::setAbsPos(int x, int y)
@@ -362,6 +366,7 @@ void input_sdl_handle()
 	while (SDL_PollEvent(&event))
 	{
 		if (power_on_active() && (event.type == SDL_JOYBUTTONDOWN || event.type == SDL_JOYBUTTONUP
+				|| event.type == SDL_CONTROLLERBUTTONDOWN || event.type == SDL_CONTROLLERBUTTONUP
 				|| event.type == SDL_JOYHATMOTION || event.type == SDL_JOYAXISMOTION
 				|| event.type == SDL_KEYDOWN || event.type == SDL_KEYUP))
 			continue;
@@ -382,6 +387,19 @@ void input_sdl_handle()
 				checkRawInput();
 				if (event.key.repeat == 0)
 				{
+					// Escape is independent of the remappable Tab binding and the keyboard backend.
+					if (event.key.keysym.scancode == SDL_SCANCODE_ESCAPE && settings.platform.isConsole()
+							&& !settings.naomi.slave && (gui_state == GuiState::Closed
+								|| gui_state == GuiState::Commands || gui_state == GuiState::Pause))
+					{
+						// Preserve Back in the detailed panel without passing the opening
+						// key to ImGui or to a saved quit-game binding.
+						if (gui_state == GuiState::Commands || event.type == SDL_KEYUP)
+							gui_keyboard_key(SDL_SCANCODE_ESCAPE, event.type == SDL_KEYDOWN);
+						else
+							gui_open_settings();
+						break;
+					}
 					// Alt-Return and F11 toggle full screen
 					if (event.type == SDL_KEYDOWN
 							&& ((event.key.keysym.sym == SDLK_RETURN && (event.key.keysym.mod & KMOD_ALT))
@@ -477,6 +495,15 @@ void input_sdl_handle()
 				}
 				break;
 			}
+
+			case SDL_CONTROLLERBUTTONDOWN:
+			case SDL_CONTROLLERBUTTONUP:
+				if (event.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE && settings.platform.isConsole())
+				{
+					if (auto device = SDLGamepad::GetSDLGamepad(event.cbutton.which))
+						device->menuGuide(event.type == SDL_CONTROLLERBUTTONDOWN);
+				}
+				break;
 
 			case SDL_JOYBUTTONDOWN:
 			case SDL_JOYBUTTONUP:
