@@ -27,7 +27,7 @@
  *
  *   holly.exe [-config_path <folder>] [-logs_path <folder>] [<game image>]
  *
- * -config_path  folder for holly.cfg and the data\ folder (default: next to
+ * -config_path  folder for emu.cfg and the data\ folder (default: next to
  *               holly.exe, as before)
  * -logs_path    folder for the logs (default: <config folder>\logs). The
  *               HOLLY_LOGS environment variable does the same.
