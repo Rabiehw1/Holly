@@ -1,0 +1,24 @@
+name: Validate quiet firmware
+on:
+  push:
+    branches: [validation-quiet-boot-20261218]
+permissions:
+  contents: read
+jobs:
+  bootrom:
+    name: Build clean-room boot ROM
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        sparse-checkout: bootrom
+    - name: Install SH-4 compiler
+      run: sudo apt-get update && sudo apt-get install -y gcc-sh4-linux-gnu
+    - name: Build
+      run: |
+        make -C bootrom VERSION=0.0.0-validation
+        cp bootrom/build/holly-bootrom.bin holly-bootrom-0.0.0-validation.bin
+    - uses: actions/upload-artifact@v4
+      with:
+        name: holly-bootrom
+        path: holly-bootrom-0.0.0-validation.bin
