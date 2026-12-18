@@ -84,7 +84,7 @@ void bootrom_main(void)
 	serial_init();
 	dbg("Holly clean-room boot ROM %s\n", BOOTROM_VERSION);
 	video_init();
-	screen("starting", 0);
+	/* Keep the black scanout from video_init until IP.BIN draws or boot fails. */
 	syscalls_install();
 
 	int st = gd_init();
@@ -112,7 +112,6 @@ void bootrom_main(void)
 	field(boot_file, ip + 0x60, 16);
 	field(title, ip + 0x80, 128);
 	dbg("title \"%s\", boot file \"%s\"\n", title, boot_file);
-	screen(title[0] ? title : "untitled disc", "loading");
 
 	u32 fad, size;
 	int r = iso_find(track, boot_file, &fad, &size);
