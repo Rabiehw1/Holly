@@ -18,6 +18,8 @@
 */
 
 #include "mainui.h"
+#include "power-on.h"
+#include <algorithm>
 #include "hw/pvr/Renderer_if.h"
 #include "gui.h"
 #include "oslib/oslib.h"
@@ -47,6 +49,21 @@ bool mainui_rend_frame()
 	os_DoEvents();
 	os_UpdateInputState();
 
+#ifdef HOLLY_POWER_ON
+	static bool pausedForOpening = false;
+	if (power_on_active()) {
+		if (!power_on_tick(int(config::AudioVolume.dbPower() * 100))) {
+			if (imguiDriver) imguiDriver->deleteTexture("arcadia-power-on");
+			if (pausedForOpening && mainui_enabled && !gui_is_open()) emu.start();
+			pausedForOpening = false;
+		} else if (pausedForOpening) {
+			gui_display_opening();
+			std::this_thread::sleep_for(std::chrono::milliseconds(3));
+			return true;
+		}
+	}
+#endif
+
 	if (gui_is_open())
 	{
 		try {
@@ -65,6 +82,17 @@ bool mainui_rend_frame()
 		try {
 			if (!emu.render())
 				return false;
+#ifdef HOLLY_POWER_ON
+			if (power_on_active() && renderer && emu.running()) {
+				std::vector<u8> pixels;
+				int w = 320, h = 0;
+				if (renderer->GetLastFrame(pixels, w, h) &&
+				    std::any_of(pixels.begin(), pixels.end(), [](u8 p) { return p > 3; })) {
+					emu.stop();
+					pausedForOpening = true;
+				}
+			}
+#endif
 			if (config::ProfilerEnabled && config::ProfilerDrawToGUI)
 				gui_display_profiler();
 		} catch (const RendererException& e) {
@@ -185,6 +213,7 @@ void mainui_loop(bool forceStart)
 		fc_profiler::endThread(config::ProfilerFrameWarningTime);
 	}
 
+	power_on_cancel();
 	mainui_term();
 }
 
