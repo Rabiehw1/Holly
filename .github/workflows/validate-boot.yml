@@ -18,6 +18,19 @@ jobs:
       run: |
         make -C bootrom VERSION=0.0.0-validation
         cp bootrom/build/holly-bootrom.bin holly-bootrom-0.0.0-validation.bin
+    - name: Assemble the boot ROM test disc for Windows
+      run: |
+        for p in hello ipboot; do
+          sh4-linux-gnu-gcc -ml -m4-nofpu -nostdlib -nostartfiles -static -Wl,--build-id=none \
+            -Wl,-Ttext=$( [ "$p" = hello ] && echo 0x8C010000 || echo 0x8C008300 ) \
+            "bootrom/tests/$p.S" -o "$p.elf"
+          sh4-linux-gnu-objcopy -O binary "$p.elf" "$p.bin"
+        done
+        python3 bootrom/tests/mkdisc.py disc ipboot.bin hello.bin
+    - uses: actions/upload-artifact@v4
+      with:
+        name: test-disc
+        path: disc
     - uses: actions/upload-artifact@v4
       with:
         name: holly-bootrom
