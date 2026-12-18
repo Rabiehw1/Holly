@@ -54,8 +54,16 @@ bool mainui_rend_frame()
 	if (power_on_active()) {
 		if (!power_on_tick(int(config::AudioVolume.dbPower() * 100))) {
 			if (imguiDriver) imguiDriver->deleteTexture("arcadia-power-on");
-			if (pausedForOpening && mainui_enabled && !gui_is_open()) emu.start();
+			const bool resume = pausedForOpening && mainui_enabled && !gui_is_open();
 			pausedForOpening = false;
+			if (resume) {
+				// The guest can leave its first loading screen unchanged for
+				// seconds. Present that framebuffer without the overlay before
+				// waiting for another guest draw or swap.
+				if (imguiDriver) gui_display_opening();
+				emu.start();
+				return imguiDriver != nullptr;
+			}
 		} else if (pausedForOpening) {
 			gui_display_opening();
 			std::this_thread::sleep_for(std::chrono::milliseconds(3));
@@ -89,6 +97,7 @@ bool mainui_rend_frame()
 				if (renderer->GetLastFrame(pixels, w, h) &&
 				    std::any_of(pixels.begin(), pixels.end(), [](u8 p) { return p > 3; })) {
 					emu.stop();
+					INFO_LOG(RENDERER, "Power On held first visible guest frame");
 					pausedForOpening = true;
 				}
 			}
