@@ -67,6 +67,7 @@ public:
 	virtual const char *get_button_name(u32 code) { return nullptr; }
 	virtual const char *get_axis_name(u32 code) { return nullptr; }
 	bool remappable() { return _remappable && input_mapper; }
+	virtual bool hasMenuGuide() const { return false; }
 	virtual bool is_virtual_gamepad() { return false; }
 
 	virtual void rumble(float power, float inclination, u32 duration_ms) {}

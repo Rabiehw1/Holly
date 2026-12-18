@@ -644,6 +644,13 @@ const char *SDLGamepad::get_axis_name(u32 code)
 	return nullptr;
 }
 
+bool SDLGamepad::hasMenuGuide() const
+{
+	return sdl_controller != nullptr
+		&& SDL_GameControllerGetBindForButton(sdl_controller, SDL_CONTROLLER_BUTTON_GUIDE).bindType
+			== SDL_CONTROLLER_BINDTYPE_BUTTON;
+}
+
 bool SDLGamepad::gamepad_btn_input(u32 code, bool pressed)
 {
 	if (sdl_controller != nullptr && settings.platform.isConsole())
