@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified 2026-12-18 for Holly source downloads.
 
 set -euo pipefail
 
@@ -48,7 +49,7 @@ init_submodules() {
         fi
     else
         git init
-        git remote add origin https://github.com/flyinghead/flycast.git
+        git remote add origin https://github.com/Rabiehw1/Holly.git
         git fetch --depth 1 origin master
         git reset --hard FETCH_HEAD
         git submodule update --init --recursive
@@ -177,7 +178,7 @@ fi
 
 if [ ! -f core/deps/glslang/CMakeLists.txt ]; then
     echo 'Git submodules are missing.' >&2
-    read -p $'Type \033[1;32my\033[0m to initialize git and fetch submodules recursively (ZIP checkout files will be reset to the upstream master snapshot): ' g
+    read -p $'Type \033[1;32my\033[0m to initialize git and fetch submodules recursively (ZIP checkout files will be reset to the Holly master snapshot): ' g
     if [ "$g" = "y" ]; then
         init_submodules
     else

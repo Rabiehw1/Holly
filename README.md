@@ -4,7 +4,7 @@
 
 **Holly** is a Sega Dreamcast emulator for Windows, named after the Dreamcast's main system chip. It is one of the consoles of **Arcadia**, the Windows app that runs both Holly and [Coppermine](https://github.com/Rabiehw1/Original-Xbox) (Original Xbox).
 
-Holly is a fork of [**Flycast**](https://github.com/flyinghead/flycast) by flyinghead and the Flycast contributors, itself derived from [reicast](https://github.com/skmp/reicast-emulator). All of Flycast's emulation is theirs; Holly renames it, adds the conventions Arcadia needs, and is building a clean-room Dreamcast boot ROM. Please report problems with Holly here, not to Flycast.
+Holly targets Windows x86-64. Arcadia can launch games, collect session logs and install updates. Please report problems in [Holly issues](https://github.com/Rabiehw1/Holly/issues).
 
 Holly is free software under the GNU General Public License, version 2 or later (see `LICENSE`).
 
@@ -71,4 +71,10 @@ cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-Flycast's other platforms (Linux, macOS, Android and others) are still in the source tree but are not built or supported by Holly.
+Linux, macOS, Android and other platform ports remain available as source. Holly currently publishes and supports Windows builds only.
+
+## Credits
+
+Holly is a fork of [Flycast](https://github.com/flyinghead/flycast) by flyinghead and contributors, derived from [reicast](https://github.com/skmp/reicast-emulator). Their work provides the emulation core. The [Flycast content service](https://flyinghead.github.io/flycast-content/) supplies arcade artwork and the Dreamcast console image.
+
+On 2026-12-18 Holly updated its project links, package metadata, manual, build helpers and in-app credits, and removed inherited sponsorship links.
