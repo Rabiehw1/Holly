@@ -1197,7 +1197,7 @@ bool fastForwarding()
 	// During the movie, skip host audio and vsync waits for the invisible
 	// boot frames. The presenter stops at the first visible guest frame.
 	// Never alter the user's fast-forward mode or network game timing.
-	if (power_on_active() && emu.running() && !settings.network.online && !settings.naomi.multiboard)
+	if (power_on_active() && !settings.network.online && !settings.naomi.multiboard)
 		return true;
 #endif
 	if (settings.input.fastForwardMode)
