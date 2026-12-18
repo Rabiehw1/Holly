@@ -17,6 +17,7 @@
     along with Holly.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "emulator.h"
+#include "power-on.h"
 #include "types.h"
 #include "stdclass.h"
 #include "cfg/option.h"
@@ -1192,6 +1193,13 @@ Emulator emu;
 
 bool fastForwarding()
 {
+#ifdef HOLLY_POWER_ON
+	// During the movie, skip host audio and vsync waits for the invisible
+	// boot frames. The presenter stops at the first visible guest frame.
+	// Never alter the user's fast-forward mode or network game timing.
+	if (power_on_active() && !settings.network.online && !settings.naomi.multiboard)
+		return true;
+#endif
 	if (settings.input.fastForwardMode)
 		return true;
 	const u64 until = settings.input.saveTurboUntil;
