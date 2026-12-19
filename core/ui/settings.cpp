@@ -580,6 +580,7 @@ void gui_display_settings()
 }
 
 void gui_session_actions();
+ImTextureID hollyMenuArtwork();
 
 void gui_overlay_back()
 {
@@ -595,7 +596,7 @@ void gui_overlay_settings(const char* exitLabel)
 	console_menu::Skin skin;
 	console_menu::shade();
 	console_menu::Layout layout;
-	console_menu::parentCard(exitLabel);
+	console_menu::parentCard(hollyMenuArtwork(), exitLabel);
 	layout.position(true);
 	bool close=false;
 	if (ImGui::Begin("##HollySettings",nullptr,console_menu::flags)) {

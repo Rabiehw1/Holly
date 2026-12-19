@@ -23,6 +23,7 @@ cmrc_add_resources(holly-resources
         resources/flash/unomedal.nvmem.zip	# debug: comm and all errors disabled
         resources/flash/westdrmg.nvmem.zip	# debug: comm and all errors disabled
         resources/flash/smarinef.nvmem.zip	# standard cabinet
+        resources/picture/holly-art.png
         resources/picture/f355_print_template.png)
 
 cmrc_add_resources(holly-resources

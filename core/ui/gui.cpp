@@ -23,6 +23,8 @@
 #include "cfg/cfg.h"
 #include "imgui.h"
 #include "console_menu.h"
+#include "oslib/resources.h"
+#include <stb_image.h>
 #include "imgui_stdlib.h"
 #include "network/net_handshake.h"
 #include "network/ice.h"
@@ -785,6 +787,33 @@ void gui_session_actions()
 	if (ImGui::ArrowButton("##nextslot",ImGuiDir_Right)) cycleSaveStateSlot(1);
 }
 
+// Let the active graphics driver own the texture. A backend reset clears
+// its cache, so the next menu frame will upload from the embedded PNG again.
+ImTextureID hollyMenuArtwork()
+{
+	constexpr auto name = "picture/holly-art.png";
+	auto texture = imguiDriver->getTexture(name);
+	if (texture != ImTextureID{})
+		return texture;
+	size_t size = 0;
+	auto file = resource::load(name, size);
+	if (!file)
+		return {};
+	int width, height, channels;
+	stbi_set_flip_vertically_on_load_thread(0);
+	std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> pixels(
+		stbi_load_from_memory(file.get(), static_cast<int>(size), &width, &height, &channels, STBI_rgb_alpha),
+		stbi_image_free);
+	if (!pixels)
+		return {};
+	try {
+		return imguiDriver->updateTexture(name, pixels.get(), width, height, false);
+	} catch (...) {
+		// A device resize can invalidate a pending upload. Retry on the next draw.
+		return {};
+	}
+}
+
 static void gui_display_game_menu()
 {
 	console_menu::Skin skin;
@@ -811,7 +840,7 @@ static void gui_display_game_menu()
 				ICON_FA_CLOCK_ROTATE_LEFT "   Load state", ICON_FA_GEAR "   Settings",
 				std::string(ICON_FA_ARROW_LEFT "   ")+gameExitLabel()};
 			const float r=std::max(ImGui::GetFrameHeight(),layout.h*.088f);
-			console_menu::art(std::max(1.f,ImGui::GetContentRegionAvail().y-5*r-7*ImGui::GetStyle().ItemSpacing.y-2));
+			console_menu::art(hollyMenuArtwork(), std::max(1.f,ImGui::GetContentRegionAvail().y-5*r-7*ImGui::GetStyle().ItemSpacing.y-2));
 			for(int i=0;i<5;++i) {
 				if(i==4) ImGui::Separator();
 				DisabledScope disabled{(i==1 || i==2) && (!dc_savestateAllowed() || (i==2 && settings.raHardcoreMode))};
