@@ -178,10 +178,10 @@ bool dc_savestateAllowed() {
 			&& !settings.naomi.multiboard && !MapleLink::StorageEnabled();
 }
 
-void dc_savestate(int index, const u8 *pngData, u32 pngSize)
+bool dc_savestate(int index, const u8 *pngData, u32 pngSize)
 {
 	if (!dc_savestateAllowed())
-		return;
+		return false;
 
 	lastStateFile.clear();
 
@@ -193,7 +193,7 @@ void dc_savestate(int index, const u8 *pngData, u32 pngSize)
 	{
 		WARN_LOG(SAVESTATE, "Failed to save state - could not malloc %d bytes", (int)ser.size());
 		os_notify(i18n::T("Save state failed - memory full"), 5000);
-    	return;
+		return false;
 	}
 
 	ser = Serializer(data, ser.size());
@@ -221,7 +221,7 @@ void dc_savestate(int index, const u8 *pngData, u32 pngSize)
 		WARN_LOG(SAVESTATE, "Failed to save state - could not open %s for writing", filename.c_str());
 		os_notify(i18n::T("Cannot open save file"), 5000);
 		free(data);
-    	return;
+		return false;
 	}
 
 	RZipFile zipFile;
@@ -248,7 +248,7 @@ void dc_savestate(int index, const u8 *pngData, u32 pngSize)
 	free(data);
 	NOTICE_LOG(SAVESTATE, "Saved state to %s size %d", filename.c_str(), (int)ser.size());
 	os_notify(i18n::T("State saved"), 2000);
-	return;
+	return true;
 
 fail:
 	WARN_LOG(SAVESTATE, "Failed to save state - error writing %s", filename.c_str());
@@ -258,7 +258,7 @@ fail:
 	else
 		delete f;
 	free(data);
-	// delete failed savestate?
+	return false;
 }
 
 void dc_loadstate(int index)

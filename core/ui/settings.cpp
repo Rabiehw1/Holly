@@ -19,6 +19,7 @@
 #include <cfloat>
 #include <type_traits>
 #include "imgui_internal.h"
+#include "console_menu.h"
 #include <vector>
 #include "settings.h"
 #include "version.h"
@@ -576,4 +577,89 @@ void gui_display_settings()
 		closeSettings();
 	ImGui::PopFont();
 	ImGui::End();
+}
+
+void gui_session_actions();
+
+void gui_overlay_back()
+{
+	if (currentSection == 2)
+		currentSection = 0;
+	else
+		closeSettings();
+}
+
+// Reuse every native page and the existing save/device reconnect path.
+void gui_overlay_settings(const char* exitLabel)
+{
+	console_menu::Skin skin;
+	console_menu::shade();
+	console_menu::Layout layout;
+	console_menu::parentCard(exitLabel);
+	layout.position(true);
+	bool close=false;
+	if (ImGui::Begin("##HollySettings",nullptr,console_menu::flags)) {
+		const auto& list=sections();
+		if(currentSection<0 || currentSection>=int(list.size())) currentSection=0;
+		int tab=currentSection==3?1:currentSection==4?2:currentSection==1?3:currentSection>=5?4:0;
+		ImGui::TextUnformatted(ICON_FA_GEAR "  Settings");
+		ImGui::SameLine();
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX()+std::max(0.f,ImGui::GetContentRegionAvail().x-ImGui::GetFrameHeight()*1.6f));
+		if(ImGui::SmallButton("x##dismiss")) close=true;
+		int next=console_menu::tabs(tab);
+		bool free=!ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopup);
+		if(free) {
+			if(ImGui::IsKeyPressed(ImGuiKey_GamepadL1,false)||ImGui::IsKeyPressed(ImGuiKey_PageUp,false)) next=(tab+4)%5;
+			if(ImGui::IsKeyPressed(ImGuiKey_GamepadR1,false)||ImGui::IsKeyPressed(ImGuiKey_PageDown,false)) next=(tab+1)%5;
+		}
+		const int first[]={0,3,4,1,5};
+		if(next!=tab) currentSection=first[next];
+		ImGui::PushID(currentSection);
+		if(ImGui::BeginChild("##settingsBody",{0,-ImGui::GetFrameHeightWithSpacing()*1.3f},ImGuiChildFlags_Borders|ImGuiChildFlags_NavFlattened)) {
+			if(currentSection==0) {
+				gui_session_actions();
+				if(ImGui::Button("Manage VMU")) currentSection=2;
+				const bool perGame=config::Settings::instance().hasPerGameConfig();
+				if(ImGui::Button(perGame ? T("Delete Game Config") : T("Make Game Config"))) {
+					if(perGame) ImGui::OpenPopup("Delete game config?");
+					else config::Settings::instance().setPerGameConfig(true);
+				}
+				if(ImGui::BeginPopupModal("Delete game config?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
+					if(ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight,false)
+						|| ImGui::IsKeyPressed(ImGuiKey_Escape,false)) ImGui::CloseCurrentPopup();
+					ImGui::SetItemDefaultFocus();
+					ImGui::SameLine();
+					if(ImGui::Button("Delete")) {
+						config::Settings::instance().setPerGameConfig(false);
+						config::Settings::instance().load(false);
+						loadGameSpecificSettings();
+						ImGui::CloseCurrentPopup();
+					}
+					ImGui::EndPopup();
+				}
+				ImGui::Separator();
+			} else if(currentSection==2) {
+				if(ImGui::Button("Back to saves & storage")) currentSection=0;
+			} else if(currentSection>=5) {
+				for(int i=5;i<int(list.size());++i) {
+					if(i>5 && ImGui::GetContentRegionAvail().x>ImGui::CalcTextSize(list[i].name).x+40) ImGui::SameLine();
+					if(ImGui::Button(list[i].name)) currentSection=i;
+				}
+			}
+			const auto& section=list[currentSection];
+			ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(console_menu::heading),"%s",section.name);
+			ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x*.58f);
+			section.draw();
+			ImGui::PopItemWidth();
+		}
+		ImGui::EndChild();
+		ImGui::PopID();
+		ImGui::TextDisabled("LB / RB  Tabs    D-pad  Navigate    A  Select    B  Back");
+		if(free && (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight,false) || ImGui::IsKeyPressed(ImGuiKey_Escape,false))) {
+			if(currentSection==2) currentSection=0;
+			else close=true;
+		}
+	}
+	ImGui::End();
+	if(close && gui_state==GuiState::Settings) closeSettings();
 }

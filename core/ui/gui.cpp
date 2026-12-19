@@ -22,6 +22,7 @@
 #include "rend/osd.h"
 #include "cfg/cfg.h"
 #include "imgui.h"
+#include "console_menu.h"
 #include "imgui_stdlib.h"
 #include "network/net_handshake.h"
 #include "network/ice.h"
@@ -310,6 +311,9 @@ void gui_set_mouse_wheel(float delta) {
 	mouseTouchscreen = false;
 }
 
+static bool pickingSlot, restoreSettings;
+void gui_overlay_settings(const char* exitLabel);
+void gui_overlay_back();
 static bool useGameMenuGrid()
 {
 	return settings.platform.isConsole() && !showDetailedGameMenu;
@@ -343,7 +347,9 @@ static void gui_newFrame()
 	io.AddKeyEvent(ImGuiKey_GamepadFaceRight, ((kcode[0] & DC_BTN_B) == 0));
 	io.AddKeyEvent(ImGuiKey_GamepadFaceUp, ((kcode[0] & DC_BTN_Y) == 0));
 	io.AddKeyEvent(ImGuiKey_GamepadFaceDown, ((kcode[0] & DC_BTN_A) == 0));
-	// Submit only rising D-pad edges in the two-column game menu.
+	io.AddKeyEvent(ImGuiKey_GamepadL1, (kcode[0] & DC_BTN_Z) == 0);
+	io.AddKeyEvent(ImGuiKey_GamepadR1, (kcode[0] & DC_BTN_C) == 0);
+	// One D-pad edge per move.
 	static u32 previousDirections;
 	const u32 directions = ~kcode[0] & (DC_DPAD_LEFT | DC_DPAD_RIGHT | DC_DPAD_UP | DC_DPAD_DOWN);
 	const u32 navigation = gui_state == GuiState::Commands && useGameMenuGrid()
@@ -459,8 +465,14 @@ void gui_open_settings()
 	{
 		gameLoader.cancel();
 	}
+	else if (gui_state == GuiState::Settings && game_started && settings.platform.isConsole())
+		gui_overlay_back();
 	else if (gui_state == GuiState::Commands)
 	{
+		if (pickingSlot) {
+			pickingSlot = false;
+			return;
+		}
 		closeGameMenu(false);
 		if (gui_state == GuiState::Closed)
 			emu.start();
@@ -537,14 +549,15 @@ static void getScreenshot(std::vector<u8>& data, int width = 0)
 	stbi_write_png_to_func(appendVectorData, &data, width, height, 3, &rawData[0], 0);
 }
 
-static void savestate()
+static bool savestate()
 {
 	// TODO save state async: png compression, savestate file compression/write
 	std::vector<u8> pngData;
 	getScreenshot(pngData, 640);
-	dc_savestate(config::SavestateSlot, pngData.empty() ? nullptr : &pngData[0], pngData.size());
+	const bool saved = dc_savestate(config::SavestateSlot, pngData.empty() ? nullptr : &pngData[0], pngData.size());
 	ImguiStateTexture savestatePic;
 	savestatePic.invalidate();
+	return saved;
 }
 
 void cycleSaveStateSlot(int step)
@@ -728,161 +741,101 @@ static void gui_display_detailed_commands()
 	ImGui::End();
 }
 
-static void gui_display_game_menu()
+static const char* gameExitLabel()
 {
-	enum Action { Resume, Save, Load, Controllers, Settings, Disc, Screenshot, Restart, Vmu, Library, More, Dismiss };
-	struct Tile { const char* icon; const char* label; };
-	const Tile tiles[] = {
-		{ ICON_FA_PLAY, T("Resume game") },
-		{ ICON_FA_DOWNLOAD, T("Save state") },
-		{ ICON_FA_CLOCK_ROTATE_LEFT, T("Load state") },
-		{ ICON_FA_GAMEPAD, T("Controllers") },
-		{ ICON_FA_GEAR, T("Settings") },
-		{ ICON_FA_COMPACT_DISC, T("Change disc") },
-		{ ICON_FA_CAMERA, T("Screenshot") },
-		{ ICON_FA_ARROWS_ROTATE, T("Restart game") },
-		{ ICON_FA_FLOPPY_DISK, T("Manage VMU") },
-		{ ICON_FA_ARROW_LEFT, commandLineStart && !session::configDir().empty()
-				? T("Return to library") : commandLineStart ? T("Exit Holly") : T("Close game") }
-	};
+	return commandLineStart && !session::configDir().empty() ? T("Return to library")
+		: commandLineStart ? T("Quit Holly") : T("Close game");
+}
 
-	const ImGuiViewport* viewport = ImGui::GetMainViewport();
-	const float width = std::max(1.f, std::min(uiScaled(734), viewport->WorkSize.x - insetLeft - insetRight - uiScaled(16)));
-	const float maxHeight = std::max(1.f, viewport->WorkSize.y - insetTop - insetBottom - uiScaled(16));
-	ImGui::SetNextWindowPos(viewport->GetWorkCenter() + ImVec2((insetLeft - insetRight) / 2.f,
-			(insetTop - insetBottom) / 2.f), ImGuiCond_Always, ImVec2(.5f, .5f));
-	ImGui::SetNextWindowSizeConstraints(ImVec2(width, 0), ImVec2(width, maxHeight));
-	ImGui::SetNextWindowBgAlpha(1.f);
-
-	ImguiStyleVar rounding(ImGuiStyleVar_WindowRounding, uiScaled(8));
-	ImguiStyleVar padding(ImGuiStyleVar_WindowPadding, ScaledVec2(12, 12));
-	ImguiStyleVar spacing(ImGuiStyleVar_ItemSpacing, ScaledVec2(8, 8));
-	ImguiStyleVar corners(ImGuiStyleVar_FrameRounding, uiScaled(6));
-	ImguiStyleColor paper(ImGuiCol_WindowBg, ImVec4(.976f, .965f, .945f, 1.f));
-	ImguiStyleColor ink(ImGuiCol_Text, ImVec4(.094f, .094f, .098f, 1.f));
-	ImguiStyleColor border(ImGuiCol_Border, ImVec4(.702f, .682f, .647f, 1.f));
-	ImguiStyleColor divider(ImGuiCol_Separator, ImVec4(.702f, .682f, .647f, 1.f));
-	const ImVec4 blue(.059f, .137f, .678f, 1.f);
-	const ImVec4 cream(.976f, .965f, .945f, 1.f);
-	const ImVec4 hover(.886f, .906f, .988f, 1.f);
-
-	const bool canSave = dc_savestateAllowed();
-	const bool canLoad = canSave && !settings.raHardcoreMode
-			&& dc_getStateCreationDate(config::SavestateSlot) != 0;
-	int action = -1;
-	if (ImGui::Begin("##game-menu", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize
-			| ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
-	{
-		const float panelWidth = ImGui::GetContentRegionAvail().x;
-		const float itemGap = ImGui::GetStyle().ItemSpacing.x;
-		const float tileWidth = (panelWidth - itemGap) / 2.f;
-		const float tileHeight = std::max(uiScaled(50), ImGui::GetFrameHeight());
-
-		ImGui::TextUnformatted(T("Game menu"));
-		ImGui::SameLine(std::max(0.f, ImGui::GetWindowContentRegionMax().x - uiScaled(60)));
-		if (ImGui::SmallButton("...##game-options"))
-			action = More;
-		ImGui::SetItemTooltip("%s", T("Game options"));
-		ImGui::SameLine();
-		ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
-		if (ImGui::SmallButton("x##close-game-menu"))
-			action = Dismiss;
-		ImGui::PopItemFlag();
-		ImGui::TextColored(ImVec4(.40f, .40f, .40f, 1.f), "%s",
-				commandLineStart && !session::configDir().empty() ? "ARCADIA / HOLLY" : "HOLLY");
-
-		for (int i = Resume; i <= Library; ++i)
-		{
-			if (i == Library) {
-				ImGui::Spacing();
-				ImGui::Separator();
-			}
-			else if (i > Resume && i % 2 == 0)
-				ImGui::SameLine();
-
-			ImGui::PushID(i);
-			const bool available = i == Save ? canSave : i == Load ? canLoad : true;
-			const ImVec2 size(i == Resume || i == Library ? panelWidth : tileWidth, tileHeight);
-			const bool focused = available && (ImGui::GetCurrentContext()->NavId == ImGui::GetID("##tile")
-					|| (ImGui::IsWindowAppearing() && i == Resume));
-			ImguiStyleVar frameBorder(ImGuiStyleVar_FrameBorderSize, i == Library ? 0.f : uiScaled(1));
-			ImguiStyleColor fill(ImGuiCol_Button, focused ? blue : cream);
-			ImguiStyleColor rollover(ImGuiCol_ButtonHovered, focused ? blue : hover);
-			ImguiStyleColor active(ImGuiCol_ButtonActive, focused ? blue : hover);
-			{
-				DisabledScope disabled{!available};
-				if (ImGui::Button("##tile", size))
-					action = i;
-			}
-			if (i == Resume)
-				ImGui::SetItemDefaultFocus();
-			const ImVec2 min = ImGui::GetItemRectMin();
-			const ImVec2 max = ImGui::GetItemRectMax();
-			ImDrawList* dl = ImGui::GetWindowDrawList();
-			const float y = min.y + (size.y - ImGui::GetFontSize()) / 2.f;
-			const float x = min.x + uiScaled(12);
-			const ImU32 labelColor = ImGui::GetColorU32(!available ? ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled)
-					: focused ? ImVec4(1, 1, 1, 1)
-					: i == Library ? blue : ImGui::GetStyleColorVec4(ImGuiCol_Text));
-			dl->PushClipRect(min, max, true);
-			dl->AddText(ImVec2(x, y), available && !focused ? ImGui::GetColorU32(blue) : labelColor, tiles[i].icon);
-			dl->AddText(ImVec2(x + ImGui::CalcTextSize(tiles[i].icon).x + uiScaled(8), y), labelColor, tiles[i].label);
-			dl->PopClipRect();
-			ImGui::PopID();
-		}
-		if (ImGui::IsWindowFocused() && (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)
-				|| ImGui::Shortcut(ImGuiKey_Escape)))
-			action = Dismiss;
-	}
-	ImGui::End();
-
-	switch (action)
-	{
-	case Resume:
-	case Dismiss:
-		closeGameMenu(action == Resume);
-		break;
-	case Save:
-		if (dc_savestateAllowed()) {
-			gui_setState(GuiState::Closed);
-			savestate();
-		}
-		else
-			os_notify(T("Save state unavailable"), 2000);
-		break;
-	case Load:
-		if (dc_savestateAllowed() && !settings.raHardcoreMode && dc_getStateCreationDate(config::SavestateSlot) != 0) {
-			gui_setState(GuiState::Closed);
-			dc_loadstate(config::SavestateSlot);
-		}
-		else
-			os_notify(T("No save state available for this slot"), 2000);
-		break;
-	case Controllers:
-	case Settings:
-	case Vmu:
-		gui_settings_select(action == Controllers ? 1 : action == Vmu ? 2 : 0);
-		gui_setState(GuiState::Settings);
-		break;
-	case Disc:
-		scanner.refresh();
-		gui_setState(GuiState::SelectDisk);
-		break;
-	case Screenshot:
+void gui_session_actions()
+{
+	ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(console_menu::heading), "GAME SESSION");
+	if (ImGui::Button("Screenshot")) {
 		gui_setState(GuiState::Closed);
 		gui_takeScreenshot();
-		break;
-	case Restart: {
-		const std::string path = settings.content.path;
-		startGame(path, false);
-		break;
 	}
-	case Library:
-		gui_stop_game();
-		break;
-	case More:
+	ImGui::SameLine();
+	if (ImGui::Button("Change disc")) {
+		scanner.refresh();
+		gui_setState(GuiState::SelectDisk);
+	}
+	if (ImGui::Button("Restart game")) ImGui::OpenPopup("Restart game?");
+	if (ImGui::BeginPopupModal("Restart game?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+		if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight,false)
+				|| ImGui::IsKeyPressed(ImGuiKey_Escape,false)) ImGui::CloseCurrentPopup();
+		ImGui::SetItemDefaultFocus();
+		ImGui::SameLine();
+		if (ImGui::Button("Restart")) {
+			ImGui::CloseCurrentPopup();
+			const std::string path = settings.content.path;
+			startGame(path,false);
+		}
+		ImGui::EndPopup();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Game options")) {
+		gui_setState(GuiState::Commands);
 		showDetailedGameMenu = true;
-		break;
+	}
+	ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(console_menu::heading), "SAVES & STORAGE");
+	if (ImGui::ArrowButton("##prevslot",ImGuiDir_Left)) cycleSaveStateSlot(-1);
+	ImGui::SameLine();
+	ImGui::Text("Slot %d",int(config::SavestateSlot)+1);
+	ImGui::SameLine();
+	if (ImGui::ArrowButton("##nextslot",ImGuiDir_Right)) cycleSaveStateSlot(1);
+}
+
+static void gui_display_game_menu()
+{
+	console_menu::Skin skin;
+	console_menu::shade();
+	console_menu::Layout layout;
+	layout.position(pickingSlot);
+	int action=-1;
+	if (ImGui::Begin("##game-menu", nullptr, console_menu::flags)) {
+		if (pickingSlot) {
+			ImGui::TextUnformatted("Load state");
+			if (ImGui::Button("Back")) pickingSlot=false;
+			for (int i=0; i<10; ++i) {
+				auto date=dc_getStateCreationDate(i);
+				std::string label="Slot "+std::to_string(i+1)+"    ";
+				label+=date ? timeToShortDateTimeString(date) : T("Empty");
+				DisabledScope disabled{!date};
+				if (ImGui::Button(label.c_str(), {-1,ImGui::GetFrameHeight()*1.3f})) {
+					config::SavestateSlot=i;
+					action=5;
+				}
+			}
+		} else {
+			const std::string labels[]={ICON_FA_PLAY "   Resume game", ICON_FA_DOWNLOAD "   Save state",
+				ICON_FA_CLOCK_ROTATE_LEFT "   Load state", ICON_FA_GEAR "   Settings",
+				std::string(ICON_FA_ARROW_LEFT "   ")+gameExitLabel()};
+			const float r=std::max(ImGui::GetFrameHeight(),layout.h*.088f);
+			console_menu::art(std::max(1.f,ImGui::GetContentRegionAvail().y-5*r-7*ImGui::GetStyle().ItemSpacing.y-2));
+			for(int i=0;i<5;++i) {
+				if(i==4) ImGui::Separator();
+				DisabledScope disabled{(i==1 || i==2) && (!dc_savestateAllowed() || (i==2 && settings.raHardcoreMode))};
+				bool initial=ImGui::IsWindowAppearing() && i==(restoreSettings?3:0);
+				if(initial) ImGui::SetKeyboardFocusHere();
+				if(console_menu::button(labels[i].c_str(),initial || ImGui::GetCurrentContext()->NavId==ImGui::GetID(labels[i].c_str()),r))
+					action=i;
+				if(initial) ImGui::SetItemDefaultFocus();
+			}
+			restoreSettings=false;
+		}
+		if (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight,false) || ImGui::Shortcut(ImGuiKey_Escape)) {
+			if(pickingSlot) pickingSlot=false;
+			else action=0;
+		}
+	}
+	ImGui::End();
+	switch(action) {
+	case 0: closeGameMenu(false); break;
+	case 1: if (savestate()) closeGameMenu(false); break;
+	case 2: pickingSlot=true; break;
+	case 3: restoreSettings=true; gui_setState(GuiState::Settings); break;
+	case 4: gui_stop_game(); break;
+	case 5: pickingSlot=false; gui_setState(GuiState::Closed); dc_loadstate(config::SavestateSlot); break;
 	}
 }
 
@@ -1636,7 +1589,10 @@ void gui_display_ui()
 	switch (gui_state)
 	{
 	case GuiState::Settings:
-		gui_display_settings();
+		if (game_started && settings.platform.isConsole())
+			gui_overlay_settings(gameExitLabel());
+		else
+			gui_display_settings();
 		break;
 	case GuiState::Commands:
 		gui_display_commands();
@@ -1926,8 +1882,11 @@ void gui_togglePause()
 
 void gui_setState(GuiState newState)
 {
-	if (newState != GuiState::Commands)
+	if (newState != GuiState::Commands) {
 		showDetailedGameMenu = false;
+		pickingSlot = false;
+		if (newState != GuiState::Settings) restoreSettings = false;
+	}
 	if (newState == GuiState::Closed || newState == GuiState::Pause || newState == GuiState::Main)
 		gameMenuOpenedFromPause = false;
 	gui_state = newState;
