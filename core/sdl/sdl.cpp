@@ -2,6 +2,7 @@
 #include "types.h"
 #include "cfg/cfg.h"
 #include "sdl/sdl.h"
+#include "../arcadia_tv.h"
 #ifdef _WIN32
 #include <SDL_syswm.h>
 #endif
@@ -903,6 +904,10 @@ bool sdl_recreate_window(u32 flags)
 
 #if !defined(GLES)
 	flags |= SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+	if (arcadia_tv::active()) {
+		window_fullscreen = true;
+		windowPos.x = windowPos.y = SDL_WINDOWPOS_CENTERED;
+	}
 	if (window_fullscreen)
 		flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
 	else if (window_maximized)
@@ -1060,7 +1065,7 @@ void sdl_window_create()
 void sdl_window_destroy()
 {
 #ifndef __SWITCH__
-	if (!settings.naomi.slave && settings.naomi.drivingSimSlave == 0)
+	if (!arcadia_tv::active() && !settings.naomi.slave && settings.naomi.drivingSimSlave == 0)
 	{
 		get_window_state();
 		config::saveInt("window", "left", windowPos.x);

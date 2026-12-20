@@ -25,6 +25,7 @@
 #include "oslib/oslib.h"
 #include "wsi/context.h"
 #include "cfg/option.h"
+#include "../arcadia_tv.h"
 #include "emulator.h"
 #include "imgui_driver.h"
 #include "profiler/fc_profiler.h"
@@ -71,6 +72,17 @@ bool mainui_rend_frame()
 		}
 	}
 #endif
+
+	// Loading is cancellable through the regular menu key. Never send that
+	// key on disconnect, and never dismiss a menu already on screen.
+	if (arcadia_tv::active()) {
+		bool ready = gui_state != GuiState::Loading && (gui_is_open() || emu.running());
+#ifdef HOLLY_POWER_ON
+		ready = ready && !power_on_active();
+#endif
+		if (arcadia_tv::take_pause(ready) && !gui_is_open())
+			gui_open_settings();
+	}
 
 	if (gui_is_open())
 	{
