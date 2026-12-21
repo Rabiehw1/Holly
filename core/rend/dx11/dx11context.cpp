@@ -27,6 +27,9 @@
 #include "dx11_driver.h"
 #include "imgui_impl_dx11.h"
 #include <dxgi1_6.h>
+#if defined(_WIN32) && !defined(TARGET_UWP)
+#include "private_tv/private_display.h"
+#endif
 #ifdef TARGET_UWP
 #include <windows.h>
 #include <gamingdeviceinformation.h>
@@ -286,7 +289,18 @@ void DX11Context::resize()
 #ifdef TARGET_UWP
 		HRESULT hr = swapchain->ResizeBuffers(2, settings.display.width, settings.display.height, DXGI_FORMAT_R8G8B8A8_UNORM, allowTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0);
 #else
-		HRESULT hr = swapchain->ResizeBuffers(0, 0, 0, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH | (allowTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0));
+		// On a private display the SDL size event can precede the final
+		// Win32 bounds update, leaving DXGI one mode behind if sizes are inferred.
+		UINT width = 0, height = 0;
+#ifdef _WIN32
+		MONITORINFOEXW tv{};
+		if (GetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV", nullptr, 0) && private_tv::locate(tv))
+		{
+			width = tv.rcMonitor.right - tv.rcMonitor.left;
+			height = tv.rcMonitor.bottom - tv.rcMonitor.top;
+		}
+#endif
+		HRESULT hr = swapchain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH | (allowTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0));
 		if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
 		{
 			handleDeviceLost();
