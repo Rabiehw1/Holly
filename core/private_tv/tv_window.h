@@ -22,8 +22,18 @@ inline void follow_display(SDL_Window *window) {
     const RECT &r = tv.rcMonitor;
     // Native bounds are physical pixels. SDL's cached size can be in
     // logical units after a DPI change, so never compare the two here.
-    if (EqualRect(&bounds, &r)) return;
-    SetWindowPos(hwnd, HWND_TOPMOST, r.left, r.top, r.right-r.left, r.bottom-r.top,
-                 SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    static thread_local HWND last = nullptr;
+    static thread_local RECT previous = {};
+    const bool changed = last != hwnd || !EqualRect(&previous, &r);
+    if (!changed && EqualRect(&bounds, &r)) return;
+    // This borderless SDL2 window does not emit SIZE_CHANGED when
+    // repositioned by Win32 alone. Notify SDL once per actual mode change.
+    if (changed)
+        SDL_SetWindowSize(window, r.right-r.left, r.bottom-r.top);
+    if (SetWindowPos(hwnd, HWND_TOPMOST, r.left, r.top, r.right-r.left, r.bottom-r.top,
+                     SWP_NOACTIVATE | SWP_NOOWNERZORDER)) {
+        previous = r;
+        last = hwnd;
+    }
 }
 }
