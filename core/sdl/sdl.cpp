@@ -927,8 +927,18 @@ bool sdl_recreate_window(u32 flags)
 		flags &= ~(SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_MAXIMIZED | SDL_WINDOW_SHOWN);
 		flags |= SDL_WINDOW_HIDDEN | SDL_WINDOW_BORDERLESS;
 	}
-	window = SDL_CreateWindow("Holly", windowPos.x, windowPos.y,
-			windowPos.w * hdpiScaling, windowPos.h * hdpiScaling, flags);
+	int width = windowPos.w * hdpiScaling, height = windowPos.h * hdpiScaling;
+#ifdef _WIN32
+	if (tv_pad::private_session()) {
+		MONITORINFOEXW info{};
+		if (!private_tv::locate(info)) return false;
+		windowPos.x = info.rcMonitor.left;
+		windowPos.y = info.rcMonitor.top;
+		width = info.rcMonitor.right - windowPos.x;
+		height = info.rcMonitor.bottom - windowPos.y;
+	}
+#endif
+	window = SDL_CreateWindow("Holly", windowPos.x, windowPos.y, width, height, flags);
 	if (window == nullptr)
 	{
 		ERROR_LOG(COMMON, "Window creation failed: %s", SDL_GetError());
