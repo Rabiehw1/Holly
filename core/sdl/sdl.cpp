@@ -3,6 +3,7 @@
 #include "cfg/cfg.h"
 #include "sdl/sdl.h"
 #include "../arcadia_tv.h"
+#include "../private_tv/sdl_tv.h"
 #ifdef _WIN32
 #include <SDL_syswm.h>
 #endif
@@ -77,6 +78,7 @@ static void sdl_open_joystick(int index)
 {
 	if (settings.naomi.slave)
 		return;
+	if (!tv_pad::allow(index)) return;
 	SDL_Joystick *pJoystick = SDL_JoystickOpen(index);
 
 	if (pJoystick == NULL)
@@ -97,6 +99,7 @@ static void sdl_open_joystick(int index)
 		std::shared_ptr<SDLGamepad> gamepad = std::make_shared<SDLGamepad>(index < MAPLE_PORTS ? index : -1, index, pJoystick);
 #endif
 		SDLGamepad::AddSDLGamepad(gamepad);
+		if (tv_pad::private_session()) gamepad->set_maple_port(0);
 	} catch (const HollyException& e) {
 	}
 }
@@ -179,6 +182,7 @@ static void emuEventCallback(Event event, void *)
 
 static void checkRawInput()
 {
+	if (tv_pad::private_session()) return;
 #if defined(_WIN32) && !defined(TARGET_UWP)
 	if ((bool)config::UseRawInput != (bool)sdl_keyboard)
 		return;
@@ -361,11 +365,13 @@ bool sdl_queue_open_file(const char *path)
 
 void input_sdl_handle()
 {
+	if (tv_pad::private_session()) private_tv::follow_display(window);
 	SDLGamepad::UpdateRumble();
 
 	SDL_Event event;
 	while (SDL_PollEvent(&event))
 	{
+		if (tv_pad::reject(event)) continue;
 		if (power_on_active() && (event.type == SDL_JOYBUTTONDOWN || event.type == SDL_JOYBUTTONUP
 				|| event.type == SDL_CONTROLLERBUTTONDOWN || event.type == SDL_CONTROLLERBUTTONUP
 				|| event.type == SDL_JOYHATMOTION || event.type == SDL_JOYAXISMOTION
@@ -916,6 +922,11 @@ bool sdl_recreate_window(u32 flags)
 	flags |= SDL_WINDOW_FULLSCREEN;
 #endif
 
+	if (tv_pad::private_session()) {
+		window_fullscreen = false;
+		flags &= ~(SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_MAXIMIZED | SDL_WINDOW_SHOWN);
+		flags |= SDL_WINDOW_HIDDEN | SDL_WINDOW_BORDERLESS;
+	}
 	window = SDL_CreateWindow("Holly", windowPos.x, windowPos.y,
 			windowPos.w * hdpiScaling, windowPos.h * hdpiScaling, flags);
 	if (window == nullptr)
@@ -925,6 +936,13 @@ bool sdl_recreate_window(u32 flags)
 	}
 	settings.display.width = windowPos.w * hdpiScaling;
 	settings.display.height = windowPos.h * hdpiScaling;
+	if (tv_pad::private_session()) {
+		if (!tv_pad::attach(window)) return false;
+		int w, h;
+		SDL_GetWindowSize(window, &w, &h);
+		settings.display.width = w;
+		settings.display.height = h;
+	}
 
 #ifdef __linux__
 	if (flags & SDL_WINDOW_RESIZABLE)
@@ -1036,6 +1054,7 @@ static int suspendEventFilter(void *userdata, SDL_Event *event)
 
 void sdl_window_create()
 {
+	if (!tv_pad::prepare()) die("Private display unavailable");
 	if (SDL_WasInit(SDL_INIT_VIDEO) == 0)
 	{
 		if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0)

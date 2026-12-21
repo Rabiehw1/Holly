@@ -49,6 +49,10 @@ AudioBackend *AudioBackend::getBackend(const std::string& slug)
 }
 
 #include "power-on.h"
+#ifdef _WIN32
+#include "../private_tv/tv_sound.h"
+static tv_pcm::sink privateOutput;
+#endif
 void WriteSample(s16 r, s16 l)
 {
 	if (power_on_active()) l = r = 0;
@@ -57,6 +61,13 @@ void WriteSample(s16 r, s16 l)
 
 	if (++writePtr == SAMPLE_COUNT)
 	{
+		#ifdef _WIN32
+		if (tv_pcm::enabled() && !power_on_active()) {
+			// Pace the emulated mixer against the private 48 kHz consumer.
+			while (config::LimitFPS && privateOutput.queued() > 9600) SDL_Delay(1);
+			if (privateOutput.queued() < 19200) privateOutput.put(Buffer, sizeof(Buffer));
+		}
+#endif
 		if (currentBackend != nullptr)
 			currentBackend->push(Buffer, SAMPLE_COUNT, config::LimitFPS);
 		writePtr = 0;
@@ -69,6 +80,12 @@ void InitAudio()
 	TermAudio();
 
 	std::string slug = config::AudioBackend;
+#ifdef _WIN32
+	if (tv_pcm::enabled()) {
+		if (!privateOutput.start(44100)) ERROR_LOG(AUDIO, "Private TV audio unavailable");
+		return;
+	}
+#endif
 	currentBackend = AudioBackend::getBackend(slug);
 	if (currentBackend == nullptr && slug != "auto")
 	{
@@ -108,6 +125,9 @@ void InitAudio()
 
 void TermAudio()
 {
+#ifdef _WIN32
+	privateOutput.stop();
+#endif
 	if (currentBackend == nullptr)
 		return;
 
